@@ -1,13 +1,14 @@
 """Polished multi-step first-run wizard for provisioning the initial administrator."""
 from PySide6.QtCore import (
     QAbstractAnimation, QEasingCurve, Property, QPropertyAnimation,
-    QEvent, Qt, Signal, Slot, QSize,
+    QEvent, Qt, Signal, Slot, QSize, QPoint, QRect,
 )
-from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFormLayout,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QProgressBar,
+    QPushButton, QStackedWidget, QVBoxLayout, QWidget, QDialog, QScrollArea,
+    QSizePolicy, QLayout,
 )
 
 from client.ui.worker import ApiWorker
@@ -88,6 +89,9 @@ class ProfileComboBox(QComboBox):
         super().__init__(parent)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._popup_open = False
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
         self._indicator = ProfileDropdownIndicator(self)
         self._sync_indicator_geometry()
         self._indicator.raise_()
@@ -122,14 +126,43 @@ class ProfileComboBox(QComboBox):
         indicator.move(x, y)
         indicator.raise_()
 
+    @staticmethod
+    def _contains_global_point(widget, point: QPoint) -> bool:
+        if widget is None or not widget.isVisible():
+            return False
+        rect = QRect(widget.mapToGlobal(QPoint(0, 0)), widget.size())
+        return rect.contains(point)
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() != QEvent.Type.MouseButtonPress or not self._popup_open:
+            return False
+
+        global_pos_getter = getattr(event, "globalPosition", None)
+        global_pos = (
+            global_pos_getter().toPoint()
+            if callable(global_pos_getter)
+            else QCursor.pos()
+        )
+
+        # A click on a popup item belongs to the native list, even if the
+        # popup overlaps the combo's geometry on a small screen.
+        view = self.view()
+        if view is not None and view.isVisible():
+            if self._contains_global_point(view.window(), global_pos):
+                return False
+
+        # A second click anywhere on the combo field closes it. Consume that
+        # press before QComboBox can reopen the popup on the same gesture.
+        if self._contains_global_point(self, global_pos):
+            self.hidePopup()
+            return True
+        return False
+
     def mousePressEvent(self, event) -> None:
-        # Match TorProxy's SystemProxy selector: toggle once on press and
-        # consume the matching release so Qt cannot immediately reopen it.
+        # Open once on press; the matching release is consumed below.
         if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
             self.setFocus(Qt.FocusReason.MouseFocusReason)
-            if self._popup_open:
-                self.hidePopup()
-            else:
+            if not self._popup_open:
                 self.showPopup()
             event.accept()
             return
