@@ -68,6 +68,7 @@ jobs:
           wizard.resize(920, 460)
           wizard.show()
           app.processEvents()
+          assert wizard.page_scroll.verticalScrollBar().maximum() > 0
           wizard.company_name_edit.setFocus()
           QTest.keyClick(wizard.company_name_edit, Qt.Key.Key_Return)
           assert wizard.pages.currentIndex() == 1
