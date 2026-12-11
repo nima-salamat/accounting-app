@@ -204,7 +204,8 @@ def stylesheet(mode="light", design=None):
     QFrame#Card, QGroupBox#Card {{ background: {surface}; border: 1px solid {border}; border-radius: {corner_radius}px; }}
     QFrame#SidebarBrandmark {{ background: {primary}; color: #FFFFFF; border-radius: 13px; font-size: 23px; font-weight: 900; }}
     QFrame#AuthCard {{ background: {surface}; border: 1px solid {border}; border-radius: 22px; }}
-    QFrame#AuthHero {{ background: {sidebar}; border: 1px solid rgba(255,255,255,0.07); border-radius: 22px; }}
+    QWidget#AuthMainPanel {{ background: transparent; border: none; }}
+    QFrame#AuthHero {{ background: {sidebar}; border: 1px solid rgba(255,255,255,0.07); border-radius: 17px; }}
     QFrame#AuthFeature {{ background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; }}
     QFrame#AuthSection {{ background: {surface_alt}; border: 1px solid {border}; border-radius: 14px; }}
     QWidget#AuthForm {{ background: transparent; }}
@@ -262,6 +263,12 @@ def stylesheet(mode="light", design=None):
     QLabel#PageSubtitle {{ font-size: {font_size}px; color: {muted}; }}
     QLabel#AuthTitle {{ font-size: {auth_title_size}px; font-weight: 850; color: {text}; }}
     QLabel#AuthEyebrow {{ color: {primary}; font-size: {font_size}px; font-weight: 800; }}
+    QLabel#WizardStepHeader {{ color: {primary}; font-size: {font_size}px; font-weight: 850; padding: 2px 0 4px; }}
+    QLabel#WizardStepTitle {{ color: {text}; font-size: {heading_size}px; font-weight: 850; }}
+    QLabel#WizardStepSubtitle {{ color: {muted}; font-size: {font_size}px; }}
+    QLabel#WizardFeatureNumber {{ color: {primary}; font-size: 22px; font-weight: 900; }}
+    QLabel#WizardFeatureTitle {{ color: {text}; font-size: 14px; font-weight: 800; }}
+    QLabel#WizardSecurityNote {{ background: {highlight}; color: {primary}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 10px 12px; font-weight: 650; }}
     QLabel#AuthHeroTitle {{ font-size: {auth_hero_title_size}px; font-weight: 900; color: #FFFFFF; }}
     QLabel#AuthHeroSubtitle {{ font-size: {font_size}px; color: #B6C5DC; }}
     QLabel#AuthFeatureTitle {{ font-weight: 800; color: #FFFFFF; }}
@@ -273,8 +280,10 @@ def stylesheet(mode="light", design=None):
     QLabel#AuthBrandmark {{ background: {primary}; color: white; border-radius: 17px; font-size: 30px; font-weight: 900; }}
     QPushButton#AuthLoginButton {{ background: {primary}; color: white; border: 1px solid {primary}; border-radius: {corner_radius}px; padding: 10px 16px; font-size: {auth_button_size}px; font-weight: 850; }}
     QPushButton#AuthLoginButton:hover {{ background: {primary_hover}; }}
-    QPushButton#AuthConnectButton {{ min-width: 78px; background: {surface}; }}
-    QLineEdit#AuthInput {{ min-height: 26px; padding: 6px 12px; }}
+    QPushButton#AuthSetupButton {{ background: {surface_alt}; color: {primary}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 9px 14px; font-weight: 800; }}
+    QPushButton#AuthSetupButton:hover {{ background: {highlight}; border-color: {primary}; }}
+    QPushButton#AuthConnectButton {{ min-width: 88px; background: {surface}; }}
+    QLineEdit#AuthInput {{ min-height: 34px; padding: 8px 13px; }}
     QCheckBox#AuthRemember {{ font-weight: 650; padding: 3px 0; }}
     QLabel#MetricValue {{ font-size: {metric_size}px; font-weight: 800; }}
     QLabel#MetricLabel {{ font-size: {font_size}px; color: {muted}; }}
