@@ -346,52 +346,40 @@ def stylesheet(mode="light", design=None):
     QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTextEdit:focus {{ border: 1px solid {primary}; }}
     QComboBox::drop-down {{ border: none; width: 24px; }}
     QComboBox#WizardBusinessProfile {{
-        background: {surface}; color: {text}; border: 1px solid {border};
-        border-radius: 11px; padding: 8px 14px 8px 52px;
-        min-height: 40px; font-weight: 650;
+        min-height: 40px; padding: 0px 8px 0px 26px;
+        border: 1px solid {border}; border-radius: 9px;
+        background: {surface}; color: {text}; font-weight: 650;
         selection-background-color: {selection};
         selection-color: {selection_text};
     }}
     QComboBox#WizardBusinessProfile:hover {{
         border-color: {primary};
-        background: {surface_alt};
-    }}
-    QComboBox#WizardBusinessProfile QLineEdit {{
-        background: transparent; color: {text};
-        border: none; padding: 0px; min-height: 0px;
-        selection-background-color: {selection};
-        selection-color: {selection_text};
     }}
     QComboBox#WizardBusinessProfile:focus {{
-        border: 1.5px solid {primary};
-        background: {surface};
+        border-color: {primary};
     }}
     QComboBox#WizardBusinessProfile::drop-down {{
-        subcontrol-origin: padding; subcontrol-position: left center;
-        width: 38px; margin: 4px;
-        border: none; border-radius: 8px;
-        background: {surface_alt};
-    }}
-    QComboBox#WizardBusinessProfile::drop-down:hover {{
-        background: {highlight};
+        subcontrol-origin: padding; subcontrol-position: top left;
+        width: 23px; background: transparent; border: none;
     }}
     QComboBox#WizardBusinessProfile::down-arrow {{
         image: none; width: 0px; height: 0px;
     }}
-    QListView#WizardBusinessProfilePopup {{
+    QComboBox#WizardBusinessProfile QAbstractItemView {{
         background: {surface}; color: {text};
-        border: 1px solid {border}; border-radius: 13px;
-        padding: 7px; outline: 0;
+        selection-background-color: {selection};
+        selection-color: {selection_text};
+        outline: none; border: 1px solid {border};
     }}
-    QListView#WizardBusinessProfilePopup::item {{
-        color: {text}; background: transparent;
-        padding: 0px; border: none; min-height: 54px;
+    QComboBox#WizardBusinessProfile QAbstractItemView::item {{
+        background: {surface}; color: {text};
+        padding: 8px 10px; min-height: 30px;
     }}
-    QListView#WizardBusinessProfilePopup::item:hover,
-    QListView#WizardBusinessProfilePopup::item:selected,
-    QListView#WizardBusinessProfilePopup::item:selected:active,
-    QListView#WizardBusinessProfilePopup::item:selected:!active {{
-        background: transparent; color: {text};
+    QComboBox#WizardBusinessProfile QAbstractItemView::item:selected {{
+        background: {selection}; color: {text};
+    }}
+    QLabel#WizardBusinessProfileFieldLabel {{
+        color: {text}; text-align: right;
     }}
     QTableWidget, QTableView {{ background: {surface}; alternate-background-color: {surface_alt}; border: 1px solid {border}; border-radius: {corner_radius}px; gridline-color: transparent; selection-background-color: {selection}; selection-color: {selection_text}; outline: 0; }}
     QTableWidget#ResourceTable::item:selected, QTableWidget#ResourceTable::item:selected:!active {{ background: {selection}; color: {selection_text}; }}
