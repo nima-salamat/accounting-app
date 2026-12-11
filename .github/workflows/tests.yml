@@ -39,9 +39,11 @@ jobs:
         run: |
           python - <<'PY'
           from types import SimpleNamespace
+          from unittest.mock import patch
           from PySide6.QtWidgets import QApplication
           from client.api_client import AccountingApiClient
           from client.kiosk import KioskWindow
+          from client.ui.auth_page import AuthPage
           from client.ui.dashboard_page import DashboardPage
           from client.ui.forms import RecordDialog
           from client.ui.kiosk_settings_page import KioskSettingsPage
@@ -55,6 +57,44 @@ jobs:
           dialog.inputs["name"].setText("Smoke test")
           assert dialog.values() == {"name": "Smoke test"}
           assert wizard.pages.count() == 3
+          assert wizard.page_scroll.widget() is wizard.pages
+          assert wizard.cancel_button.autoDefault() is False
+          assert wizard.next_button.isDefault()
+          wizard._set_step(2)
+          assert wizard.finish_button.isDefault()
+          assert wizard.cancel_button.isDefault() is False
+          wizard._set_step(0)
+
+          # The auth page uses an explicit state model; avoid a live API request
+          # while checking its first-run/login visibility and responsive geometry.
+          with patch.object(AuthPage, "connect_server", lambda _self: None):
+              auth = AuthPage(mode="dark")
+          assert auth.login_form.isHidden()
+          auth._connection_state = "ready"
+          auth.setup_required = True
+          auth._refresh_auth_controls()
+          assert auth.login_form.isHidden()
+          assert auth.remember_session_checkbox.isHidden()
+          assert not auth.setup_button.isHidden()
+          auth._connection_state = "checking"
+          auth.stop_pending()
+          assert auth.login_form.isHidden()
+          assert auth.setup_button.isHidden()
+          auth._connection_state = "ready"
+          auth.setup_required = False
+          auth._refresh_auth_controls()
+          assert not auth.login_form.isHidden()
+          assert not auth.remember_session_checkbox.isHidden()
+          assert auth.setup_button.isHidden()
+          auth._set_connect_busy(True)
+          assert auth.connect_button.isEnabled()
+          assert auth.connect_button.property("busy") is True
+          auth._set_connect_busy(False)
+          auth.resize(1400, 900)
+          auth.show()
+          app.processEvents()
+          assert auth.card.width() >= 1080
+          assert auth.username.width() >= 600
 
           dummy = SimpleNamespace(
               api=None, current_user={"username": "smoke", "is_admin": True, "buttons": ""},
@@ -70,7 +110,7 @@ jobs:
           kiosk_settings = KioskSettingsPage(dummy)
           kiosk = KioskWindow()
           assert kiosk.stack.currentWidget() in (kiosk.setup_page, kiosk.connection_page)
-          for widget in (kiosk, kiosk_settings, dashboard, sales, wizard, dialog):
+          for widget in (kiosk, kiosk_settings, dashboard, sales, auth, wizard, dialog):
               widget.close()
           app.processEvents()
           print("API-backed client and kiosk widget construction OK")
