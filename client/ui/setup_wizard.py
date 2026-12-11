@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QDialog,
+    QScrollArea, QSizePolicy,
 )
 
 from client.ui.worker import ApiWorker
@@ -21,7 +22,7 @@ class SetupWizard(QDialog):
         self._workers = {}
         self._busy = False
         self.setWindowTitle("راه‌اندازی امن حسابداری")
-        self.setMinimumSize(820, 620)
+        self.setMinimumSize(760, 460)
         self.resize(920, 700)
         self.setSizeGripEnabled(True)
         self.setModal(True)
@@ -61,7 +62,18 @@ class SetupWizard(QDialog):
         self.step_header.setObjectName("WizardStepHeader")
         root.addWidget(self.step_header)
         self.pages = QStackedWidget()
-        root.addWidget(self.pages, 1)
+        self.pages.setMinimumSize(0, 0)
+        self.pages.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self.page_scroll = QScrollArea()
+        self.page_scroll.setObjectName("WizardPageScroll")
+        self.page_scroll.setWidgetResizable(True)
+        self.page_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.page_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.page_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.page_scroll.setWidget(self.pages)
+        root.addWidget(self.page_scroll, 1)
         self.pages.addWidget(self._welcome_page())
         self.pages.addWidget(self._admin_page())
         self.pages.addWidget(self._review_page())
@@ -73,14 +85,22 @@ class SetupWizard(QDialog):
 
         footer = QHBoxLayout()
         self.cancel_button = QPushButton("انصراف")
+        self.cancel_button.setAutoDefault(False)
+        self.cancel_button.setDefault(False)
         self.cancel_button.clicked.connect(self.reject)
         self.back_button = QPushButton("مرحله قبل")
+        self.back_button.setAutoDefault(False)
+        self.back_button.setDefault(False)
         self.back_button.clicked.connect(self.back)
-        self.next_button = QPushButton("شروع راه‌اندازی  ←")
+        self.next_button = QPushButton("مرحله بعد  ←")
         self.next_button.setObjectName("PrimaryButton")
+        self.next_button.setAutoDefault(True)
+        self.next_button.setDefault(True)
         self.next_button.clicked.connect(self.next)
         self.finish_button = QPushButton("ساخت مدیر و پایان")
         self.finish_button.setObjectName("PrimaryButton")
+        self.finish_button.setAutoDefault(True)
+        self.finish_button.setDefault(False)
         for button in (self.cancel_button, self.back_button, self.next_button, self.finish_button):
             button.setMinimumHeight(42)
         self.finish_button.clicked.connect(self.finish)
@@ -254,6 +274,14 @@ class SetupWizard(QDialog):
         self.back_button.setVisible(index > 0)
         self.next_button.setVisible(index < 2)
         self.finish_button.setVisible(index == 2)
+
+        # Only the forward action is the dialog default. Cancel/back must
+        # never consume Enter, regardless of which field currently has focus.
+        self.next_button.setDefault(index < 2)
+        self.finish_button.setDefault(index == 2)
+        self.cancel_button.setDefault(False)
+        self.back_button.setDefault(False)
+        self.page_scroll.verticalScrollBar().setValue(0)
         self.message.clear()
 
     def back(self):
