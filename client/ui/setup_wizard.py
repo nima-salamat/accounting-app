@@ -1,146 +1,150 @@
 """Polished multi-step first-run wizard for provisioning the initial administrator."""
-import uuid
-
-from PySide6.QtCore import Qt, Signal, Slot, QSize, QRect
-from PySide6.QtGui import (
-    QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPalette, QPen,
+from PySide6.QtCore import (
+    QAbstractAnimation, QEasingCurve, Property, QPropertyAnimation,
+    QEvent, Qt, Signal, Slot, QSize,
 )
+from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout, QStyle,
-    QStyleOptionComboBox, QStyledItemDelegate,
+    QLabel, QListView, QProgressBar, QPushButton, QStackedWidget,
+    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout,
 )
 
 from client.ui.worker import ApiWorker
 from accounting_app.services.business_profiles import build_profile_rows, profile_options
 
 
-class ProfileComboBox(QComboBox):
-    """Small, theme-aware chevron instead of the platform-native combo arrow."""
+class ProfileDropdownIndicator(QWidget):
+    """Theme-aware animated chevron, following the TorProxy SystemProxy pattern."""
 
-    def mousePressEvent(self, event):
-        # The editable line-edit used to swallow clicks on the selected text.
-        # This combo is a selector, not an editor: toggle the popup from any
-        # point inside the field, including the text area and the arrow area.
-        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
-            self.setFocus(Qt.FocusReason.MouseFocusReason)
-            if self.view().isVisible():
-                self.hidePopup()
-            else:
-                self.showPopup()
-            event.accept()
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("profileDropdownIndicator")
+        self.setFixedSize(14, 14)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        self.setAutoFillBackground(False)
+        self.setStyleSheet("background: transparent; border: none;")
+        self._angle = 0.0
+        self._target_angle = 0.0
+        self._color = QColor("#667386")
+        self._animation = QPropertyAnimation(self, b"angle", self)
+        self._animation.setDuration(180)
+        self._animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+
+    def _get_angle(self) -> float:
+        return self._angle
+
+    def _set_angle(self, angle: float) -> None:
+        self._angle = float(angle)
+        self.update()
+
+    angle = Property(float, _get_angle, _set_angle)
+
+    @property
+    def target_angle(self) -> float:
+        return self._target_angle
+
+    def set_color(self, color) -> None:
+        self._color = QColor(color)
+        self.update()
+
+    def set_expanded(self, expanded: bool) -> None:
+        target = 180.0 if expanded else 0.0
+        self._target_angle = target
+        if self._animation.state() == QAbstractAnimation.State.Running:
+            self._animation.stop()
+        if abs(self._angle - target) < 0.01:
+            self._set_angle(target)
             return
-        super().mousePressEvent(event)
+        self._animation.setStartValue(self._angle)
+        self._animation.setEndValue(target)
+        self._animation.start()
 
-    def paintEvent(self, event):
-        super().paintEvent(event)
-
-        option = QStyleOptionComboBox()
-        self.initStyleOption(option)
-        arrow_rect = self.style().subControlRect(
-            QStyle.ComplexControl.CC_ComboBox,
-            option,
-            QStyle.SubControl.SC_ComboBoxArrow,
-            self,
-        )
-        if not arrow_rect.isValid():
-            return
-
-        color_role = (
-            QPalette.ColorRole.ButtonText
-            if self.isEnabled() else QPalette.ColorRole.Mid
-        )
+    def paintEvent(self, event) -> None:
         painter = QPainter(self)
+        if not painter.isActive():
+            return
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        pen = QPen(self.palette().color(color_role), 1.8)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        painter.setPen(pen)
+        painter.translate(self.width() / 2.0, self.height() / 2.0)
+        painter.rotate(self._angle)
+        painter.setPen(QPen(
+            self._color,
+            1.7,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        ))
+        painter.drawLine(-3, -1, 0, 2)
+        painter.drawLine(0, 2, 3, -1)
+        painter.end()
 
-        center = arrow_rect.center()
-        painter.drawLine(center.x() - 4, center.y() - 2,
-                         center.x(), center.y() + 2)
-        painter.drawLine(center.x(), center.y() + 2,
-                         center.x() + 4, center.y() - 2)
 
+class ProfileComboBox(QComboBox):
+    """Native profile selector with TorProxy-style animated dropdown indicator."""
 
-class ProfileItemDelegate(QStyledItemDelegate):
-    """Two-line, RTL dropdown rows with clear hover and selected states."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._popup_open = False
+        self._indicator = ProfileDropdownIndicator(self)
+        self._sync_indicator_geometry()
+        self._indicator.raise_()
+        self._sync_indicator_color()
 
-    DESCRIPTION_ROLE = Qt.ItemDataRole.UserRole + 1
+    @property
+    def popup_open(self) -> bool:
+        return self._popup_open
 
-    def __init__(self, combo, parent=None):
-        super().__init__(parent or combo)
-        self.combo = combo
+    def set_popup_open(self, opened: bool) -> None:
+        opened = bool(opened)
+        if opened == self._popup_open:
+            return
+        self._popup_open = opened
+        self._indicator.set_expanded(opened)
 
-    def sizeHint(self, option, index):
-        base = super().sizeHint(option, index)
-        return QSize(max(base.width(), 300), 58)
-
-    def paint(self, painter, option, index):
-        painter.save()
-        row = option.rect.adjusted(5, 2, -5, -2)
-        selected = index.row() == self.combo.currentIndex()
-        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
-        highlight = option.palette.color(QPalette.ColorRole.Highlight)
-        text_color = option.palette.color(QPalette.ColorRole.Text)
-        muted_color = option.palette.color(QPalette.ColorRole.Mid)
-
-        if selected or hovered:
-            tint = QColor(highlight)
-            tint.setAlpha(30 if selected else 15)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(tint)
-            painter.drawRoundedRect(row, 8, 8)
-
-        title_color = highlight if selected else text_color
-        painter.setPen(title_color)
-        title_font = QFont(option.font)
-        title_font.setWeight(
-            QFont.Weight.DemiBold if selected else QFont.Weight.Medium
-        )
-        title_rect = QRect(row.left() + 38, row.top() + 7, row.width() - 52, 20)
-        title = index.data(Qt.ItemDataRole.DisplayRole) or ""
-        painter.setFont(title_font)
-        painter.drawText(
-            title_rect,
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            QFontMetrics(title_font).elidedText(
-                str(title), Qt.TextElideMode.ElideLeft, title_rect.width()
-            ),
+    def _sync_indicator_color(self) -> None:
+        self._indicator.set_color(
+            self.palette().color(QPalette.ColorRole.ButtonText)
         )
 
-        description = index.data(self.DESCRIPTION_ROLE) or ""
-        if description:
-            description_font = QFont(option.font)
-            description_font.setPointSizeF(max(8.0, option.font.pointSizeF() - 1.0))
-            painter.setFont(description_font)
-            painter.setPen(muted_color)
-            description_rect = QRect(
-                row.left() + 38, row.top() + 29, row.width() - 52, 17
-            )
-            painter.drawText(
-                description_rect,
-                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                QFontMetrics(description_font).elidedText(
-                    str(description), Qt.TextElideMode.ElideLeft,
-                    description_rect.width(),
-                ),
-            )
+    def _sync_indicator_geometry(self) -> None:
+        if not hasattr(self, "_indicator"):
+            return
+        indicator = self._indicator
+        x = (
+            7
+            if self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            else self.width() - indicator.width() - 8
+        )
+        y = max(0, (self.height() - indicator.height()) // 2)
+        indicator.move(x, y)
+        indicator.raise_()
 
-        # A compact selection mark sits at the left edge of the RTL row.
-        center_x = row.left() + 20
-        center_y = row.center().y()
-        mark_color = highlight if selected else muted_color
-        painter.setPen(QPen(mark_color, 1.6))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawEllipse(center_x - 6, center_y - 6, 12, 12)
-        if selected:
-            painter.setPen(QPen(highlight, 1.8))
-            painter.drawLine(center_x - 3, center_y, center_x - 1, center_y + 2)
-            painter.drawLine(center_x - 1, center_y + 2, center_x + 3, center_y - 3)
-        painter.restore()
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_indicator_geometry()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() in (
+            QEvent.Type.LayoutDirectionChange,
+            QEvent.Type.PaletteChange,
+            QEvent.Type.StyleChange,
+        ):
+            self._sync_indicator_geometry()
+            self._sync_indicator_color()
+
+    def showPopup(self) -> None:
+        super().showPopup()
+        self.set_popup_open(True)
+
+    def hidePopup(self) -> None:
+        try:
+            super().hidePopup()
+        finally:
+            self.set_popup_open(False)
 
 
 class SetupWizard(QDialog):
@@ -358,12 +362,19 @@ class SetupWizard(QDialog):
 
         company_card = QFrame()
         company_card.setObjectName("Card")
-        company_form = QFormLayout(company_card)
-        company_form.setContentsMargins(14, 12, 14, 12)
+        # Make the entire company form inherit the same RTL direction as the
+        # wizard itself. Do not mix per-child direction overrides into it.
+        company_card.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        company_card_layout = QVBoxLayout(company_card)
+        company_card_layout.setContentsMargins(14, 12, 14, 12)
+        company_card_layout.setSpacing(8)
+
+        company_form = QFormLayout()
+        company_form.setContentsMargins(0, 0, 0, 0)
         company_form.setVerticalSpacing(8)
         company_form.setHorizontalSpacing(12)
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        company_form.setFormAlignment(Qt.AlignmentFlag.AlignTop)
+        company_form.setFormAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         company_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         company_form.setLabelAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -398,9 +409,6 @@ class SetupWizard(QDialog):
         )
         profile_view.setEditTriggers(
             QAbstractItemView.EditTrigger.NoEditTriggers
-        )
-        profile_view.setItemDelegate(
-            ProfileItemDelegate(self.business_profile_combo, profile_view)
         )
         profile_view.setMouseTracking(True)
         profile_view.setTextElideMode(Qt.TextElideMode.ElideNone)
@@ -450,18 +458,41 @@ class SetupWizard(QDialog):
             self.business_profile_combo.addItem(profile["label"], profile["key"])
             row = self.business_profile_combo.count() - 1
             self.business_profile_combo.setItemData(
-                row, profile["description"], ProfileItemDelegate.DESCRIPTION_ROLE
-            )
-            self.business_profile_combo.setItemData(
                 row, profile["description"], Qt.ItemDataRole.ToolTipRole
             )
         self.business_profile_combo.currentIndexChanged.connect(self._profile_changed)
+
         company_form.addRow("نام کسب‌وکار", self.company_name_edit)
         company_form.addRow("بستهٔ آماده", self.business_profile_combo)
-        # A spanning row gives the description the full form width. Keeping it
-        # inside the narrow field column caused long pack descriptions to clip.
-        company_form.addRow(profile_help_panel)
-        company_form.addRow("تنظیم قیمت", self.buy_price_required_check)
+        company_card_layout.addLayout(company_form)
+        company_card_layout.addWidget(profile_help_panel)
+
+        price_form = QFormLayout()
+        price_form.setContentsMargins(0, 0, 0, 0)
+        price_form.setHorizontalSpacing(12)
+        price_form.setLabelAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        price_form.addRow("تنظیم قیمت", self.buy_price_required_check)
+        company_card_layout.addLayout(price_form)
+
+        self.business_profile_field_label = company_form.labelForField(
+            self.business_profile_combo
+        )
+        if self.business_profile_field_label is not None:
+            self.business_profile_field_label.setObjectName(
+                "WizardBusinessProfileFieldLabel"
+            )
+            self.business_profile_field_label.setAlignment(
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
+        self.company_name_field_label = company_form.labelForField(
+            self.company_name_edit
+        )
+        if self.company_name_field_label is not None:
+            self.company_name_field_label.setAlignment(
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
         layout.addWidget(company_card)
         self._profile_changed()
         return page
