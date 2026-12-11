@@ -56,7 +56,8 @@ jobs:
           dark_stylesheet = stylesheet("dark")
           light_stylesheet = stylesheet("light")
           assert "direction:" not in dark_stylesheet + light_stylesheet
-          assert "qproperty-alignment:" not in dark_stylesheet + light_stylesheet
+          assert "qproperty-alignment: AlignRight | AlignVCenter;" not in dark_stylesheet + light_stylesheet
+          assert "QComboBox#WizardBusinessProfile QLineEdit" in dark_stylesheet
 
           app = QApplication([])
           api = AccountingApiClient("http://127.0.0.1:8000")
