@@ -2,10 +2,11 @@
 import uuid
 
 from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QDialog,
-    QScrollArea, QSizePolicy, QLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
+    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout,
 )
 
 from client.ui.worker import ApiWorker
@@ -22,10 +23,10 @@ class SetupWizard(QDialog):
         self._workers = {}
         self._busy = False
         self.setWindowTitle("راه‌اندازی امن حسابداری")
-        self.setMinimumSize(760, 420)
-        self.resize(920, 700)
         self.setSizeGripEnabled(True)
         self.setModal(True)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        self._fit_to_available_screen(parent)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setObjectName("WizardRoot")
         root = QVBoxLayout(self)
@@ -113,6 +114,31 @@ class SetupWizard(QDialog):
         self.back_button.hide()
         self._update_theme(mode)
 
+    def _fit_to_available_screen(self, parent):
+        """Size the modal wizard from the actual usable screen, not a fixed 920x700."""
+        screen = parent.screen() if parent is not None else None
+        screen = screen or self.screen() or QGuiApplication.primaryScreen()
+        if screen is None:
+            self.setMinimumSize(760, 420)
+            self.resize(920, 700)
+            return
+
+        available = screen.availableGeometry()
+        width = min(1240, max(640, int(available.width() * 0.92)))
+        height = min(960, max(420, int(available.height() * 0.92)))
+        width = min(width, available.width())
+        height = min(height, available.height())
+        self.setMinimumSize(min(760, width), min(420, height))
+        self.setMaximumSize(available.width(), available.height())
+        self.resize(width, height)
+
+        center = (
+            parent.frameGeometry().center()
+            if parent is not None and parent.isVisible()
+            else available.center()
+        )
+        self.move(center.x() - width // 2, center.y() - height // 2)
+
     def _scroll_step(self, page):
         """Keep the step's full layout height and scroll when the dialog is short."""
         page_layout = page.layout()
@@ -164,8 +190,12 @@ class SetupWizard(QDialog):
             card.setObjectName("Card")
             card.setMinimumHeight(112)
             c = QVBoxLayout(card)
-            c.setContentsMargins(12, 10, 12, 10)
+            c.setContentsMargins(14, 12, 14, 12)
             c.setSpacing(5)
+            c.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+            card.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            )
             n = QLabel(number)
             n.setObjectName("WizardFeatureNumber")
             h = QLabel(title)
@@ -188,14 +218,37 @@ class SetupWizard(QDialog):
         company_card = QFrame()
         company_card.setObjectName("Card")
         company_form = QFormLayout(company_card)
-        company_form.setContentsMargins(18, 16, 18, 16)
-        company_form.setVerticalSpacing(13)
-        company_form.setHorizontalSpacing(16)
+        company_form.setContentsMargins(16, 14, 16, 14)
+        company_form.setVerticalSpacing(10)
+        company_form.setHorizontalSpacing(14)
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
         self.company_name_edit.returnPressed.connect(self.next)
         self.business_profile_combo = QComboBox()
+        self.business_profile_combo.setObjectName("WizardBusinessProfile")
+        self.business_profile_combo.setMinimumHeight(42)
+        self.business_profile_combo.setMinimumContentsLength(20)
+        self.business_profile_combo.setMaxVisibleItems(8)
+        self.business_profile_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.business_profile_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        profile_view = QListView(self.business_profile_combo)
+        profile_view.setObjectName("WizardBusinessProfilePopup")
+        profile_view.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        profile_view.setFrameShape(QFrame.Shape.NoFrame)
+        profile_view.setUniformItemSizes(True)
+        profile_view.setSpacing(2)
+        profile_view.setMouseTracking(True)
+        profile_view.setTextElideMode(Qt.TextElideMode.ElideNone)
+        profile_view.setVerticalScrollMode(
+            QAbstractItemView.ScrollMode.ScrollPerPixel
+        )
+        profile_view.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self.business_profile_combo.setView(profile_view)
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("PageSubtitle")
         self.business_profile_help.setWordWrap(True)
