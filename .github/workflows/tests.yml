@@ -59,6 +59,10 @@ jobs:
           dialog.inputs["name"].setText("Smoke test")
           assert dialog.values() == {"name": "Smoke test"}
           assert wizard.pages.count() == 3
+          assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
+          assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
+          assert wizard.width() <= wizard.screen().availableGeometry().width()
+          assert wizard.height() <= wizard.screen().availableGeometry().height()
           assert isinstance(wizard.pages.widget(0), QScrollArea)
           assert isinstance(wizard.pages.widget(1), QScrollArea)
           assert wizard.pages.widget(0).widget().layout().sizeConstraint().name == "SetMinimumSize"
