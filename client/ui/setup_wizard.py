@@ -228,20 +228,22 @@ class SetupWizard(QDialog):
             "در چند گام کوتاه، پایگاه داده را آماده کنید و حساب مدیر اصلی را بسازید. رمز عبور به‌صورت هش ذخیره می‌شود و حساب مدیر اولیه برای شروع به تأیید دستگاه نیاز ندارد.",
         )
         cards = QHBoxLayout()
+        cards.setSpacing(10)
+        self.feature_cards = []
         for number, title, text in (
             ("01", "ساخت مدیر", "حساب نخست با دسترسی مدیر ساخته می‌شود."),
             ("02", "کنترل دسترسی", "نشست کاربران از پنل مدیر تأیید می‌شود."),
             ("03", "داده‌های امن", "اطلاعات روی سرور می‌ماند؛ کلاینت از API استفاده می‌کند."),
         ):
             card = QFrame()
-            card.setObjectName("Card")
-            c = QVBoxLayout(card)
-            c.setContentsMargins(14, 12, 14, 12)
-            c.setSpacing(5)
-            c.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+            card.setObjectName("WizardFeatureCard")
+            card.setMinimumHeight(116)
             card.setSizePolicy(
                 QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
             )
+            c = QVBoxLayout(card)
+            c.setContentsMargins(14, 12, 14, 12)
+            c.setSpacing(5)
             n = QLabel(number)
             n.setObjectName("WizardFeatureNumber")
             h = QLabel(title)
@@ -252,10 +254,9 @@ class SetupWizard(QDialog):
             c.addWidget(n)
             c.addWidget(h)
             c.addWidget(body)
-            c.addStretch(1)
             cards.addWidget(card, 1)
-        layout.addSpacing(10)
-        layout.addLayout(cards, 1)
+            self.feature_cards.append(card)
+        layout.addLayout(cards)
         note = QLabel("نکته امنیتی: حساب مدیر اولیه فقط یک بار ساخته می‌شود. برای نصب اولیه روی سرور راه دور، توکن نصب جداگانه لازم است.")
         note.setObjectName("WizardSecurityNote")
         note.setWordWrap(True)
@@ -269,6 +270,7 @@ class SetupWizard(QDialog):
         company_form.setHorizontalSpacing(12)
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         company_form.setFormAlignment(Qt.AlignmentFlag.AlignTop)
+        company_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         company_form.setLabelAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
@@ -300,9 +302,25 @@ class SetupWizard(QDialog):
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         self.business_profile_combo.setView(profile_view)
+        profile_help_panel = QWidget()
+        profile_help_panel.setObjectName("WizardProfileDescription")
+        profile_help_layout = QVBoxLayout(profile_help_panel)
+        profile_help_layout.setContentsMargins(0, 3, 0, 3)
+        profile_help_layout.setSpacing(3)
+        self.business_profile_title = QLabel("محتوای بسته")
+        self.business_profile_title.setObjectName("WizardContentTitle")
         self.business_profile_help = QLabel()
-        self.business_profile_help.setObjectName("PageSubtitle")
+        self.business_profile_help.setObjectName("WizardContentDescription")
         self.business_profile_help.setWordWrap(True)
+        self.business_profile_help.setMinimumWidth(0)
+        self.business_profile_help.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self.business_profile_help.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        profile_help_layout.addWidget(self.business_profile_title)
+        profile_help_layout.addWidget(self.business_profile_help)
         self.buy_price_required_check = QCheckBox("قیمت خرید در ثبت کالا الزامی باشد")
         self.buy_price_required_check.setChecked(True)
         for profile in profile_options():
@@ -310,7 +328,9 @@ class SetupWizard(QDialog):
         self.business_profile_combo.currentIndexChanged.connect(self._profile_changed)
         company_form.addRow("نام کسب‌وکار", self.company_name_edit)
         company_form.addRow("بستهٔ آماده", self.business_profile_combo)
-        company_form.addRow("محتوای بسته", self.business_profile_help)
+        # A spanning row gives the description the full form width. Keeping it
+        # inside the narrow field column caused long pack descriptions to clip.
+        company_form.addRow(profile_help_panel)
         company_form.addRow("تنظیم قیمت", self.buy_price_required_check)
         layout.addWidget(company_card)
         self._profile_changed()
