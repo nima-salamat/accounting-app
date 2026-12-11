@@ -365,6 +365,15 @@ class SetupWizard(QDialog):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
         self.business_profile_combo.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.business_profile_combo.setEditable(True)
+        self.business_profile_combo.lineEdit().setReadOnly(True)
+        self.business_profile_combo.lineEdit().setFrame(False)
+        self.business_profile_combo.lineEdit().setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.business_profile_combo.lineEdit().setLayoutDirection(
+            Qt.LayoutDirection.RightToLeft
+        )
         self.business_profile_combo.setMinimumContentsLength(14)
         self.business_profile_combo.setMaxVisibleItems(8)
         self.business_profile_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -398,6 +407,10 @@ class SetupWizard(QDialog):
         self.business_profile_combo.setView(profile_view)
         profile_help_panel = QWidget()
         profile_help_panel.setObjectName("WizardProfileDescription")
+        profile_help_panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        profile_help_panel.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         profile_help_layout = QVBoxLayout(profile_help_panel)
         profile_help_layout.setContentsMargins(0, 3, 0, 3)
         profile_help_layout.setSpacing(3)
@@ -406,6 +419,9 @@ class SetupWizard(QDialog):
         self.business_profile_title.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.business_profile_title.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.business_profile_title.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("WizardContentDescription")
@@ -420,13 +436,11 @@ class SetupWizard(QDialog):
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
         profile_help_panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-        profile_help_layout.setAlignment(Qt.AlignmentFlag.AlignRight)
-        profile_help_layout.addWidget(
-            self.business_profile_title, 0, Qt.AlignmentFlag.AlignRight
-        )
-        profile_help_layout.addWidget(
-            self.business_profile_help, 0, Qt.AlignmentFlag.AlignRight
-        )
+        # Let both labels occupy the complete row width. Their own alignment
+        # properties control text placement; aligning the widgets in the
+        # layout itself would shrink them to their size hints.
+        profile_help_layout.addWidget(self.business_profile_title)
+        profile_help_layout.addWidget(self.business_profile_help)
         self.buy_price_required_check = QCheckBox("قیمت خرید در ثبت کالا الزامی باشد")
         self.buy_price_required_check.setChecked(True)
         for profile in profile_options():
