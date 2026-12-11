@@ -148,7 +148,7 @@ class ProfileComboBox(QComboBox):
         # popup overlaps the combo's geometry on a small screen.
         view = self.view()
         if view is not None and view.isVisible():
-            if self._contains_global_point(view.window(), global_pos):
+            if self._contains_global_point(view.viewport(), global_pos):
                 return False
 
         # A second click anywhere on the combo field closes it. Consume that
