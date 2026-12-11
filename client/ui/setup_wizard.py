@@ -123,26 +123,6 @@ class ProfileComboBox(QComboBox):
         indicator.move(x, y)
         indicator.raise_()
 
-    def mousePressEvent(self, event) -> None:
-        # Mirror TorProxy's SystemProxy automatic toggle: handle the click once
-        # on press, from anywhere on the control, and do not let the matching
-        # release trigger another native popup action.
-        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
-            self.setFocus(Qt.FocusReason.MouseFocusReason)
-            if self._popup_open:
-                self.hidePopup()
-            else:
-                self.showPopup()
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)
-
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._sync_indicator_geometry()
@@ -518,6 +498,36 @@ class SetupWizard(QDialog):
             self.company_name_field_label.setAlignment(
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
+
+        # Use the business-name editor as the single source of truth for text
+        # direction. Apply that exact direction to the two requested rows,
+        # rather than relying on QLabel/QFormLayout inheritance defaults.
+        company_text_direction = self.company_name_edit.layoutDirection()
+        company_label_alignment = (
+            self.company_name_field_label.alignment()
+            if self.company_name_field_label is not None
+            else Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.business_profile_combo.setLayoutDirection(company_text_direction)
+        self.business_profile_combo.view().setLayoutDirection(
+            company_text_direction
+        )
+        for widget in (
+            self.business_profile_field_label,
+            self.business_profile_help_panel,
+            self.business_profile_title,
+            self.business_profile_help,
+        ):
+            if widget is not None:
+                widget.setLayoutDirection(company_text_direction)
+        for label in (
+            self.business_profile_field_label,
+            self.business_profile_title,
+            self.business_profile_help,
+        ):
+            if label is not None:
+                label.setAlignment(company_label_alignment)
+
         layout.addWidget(company_card)
         self._profile_changed()
         return page
