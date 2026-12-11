@@ -51,6 +51,12 @@ class LoginKeyboardTests(unittest.TestCase):
         self.connect_patch = patch.object(AuthPage, "connect_server", lambda _self: None)
         self.connect_patch.start()
         self.page = AuthPage()
+        # The real page keeps credential controls hidden until the asynchronous
+        # setup-status request succeeds. Model that ready response in keyboard
+        # tests so tab order is measured on the visible login state.
+        self.page._connection_state = "ready"
+        self.page.setup_required = False
+        self.page._refresh_auth_controls()
         self.page.show()
         self.page.activateWindow()
         self.app.processEvents()
