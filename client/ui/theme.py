@@ -268,14 +268,11 @@ def stylesheet(mode="light", design=None):
     QLabel#WizardStepSubtitle {{ color: {muted}; font-size: {font_size}px; }}
     QLabel#WizardFeatureNumber {{ color: {primary}; font-size: 22px; font-weight: 900; }}
     QLabel#WizardFeatureTitle {{ color: {text}; font-size: 14px; font-weight: 800; }}
-    QWidget#WizardProfileDescription {{ direction: rtl; }}
     QLabel#WizardContentTitle {{
         color: {text}; font-size: {font_size}px; font-weight: 800;
-        qproperty-alignment: AlignRight | AlignVCenter;
     }}
     QLabel#WizardContentDescription {{
         color: {muted}; font-size: {font_size}px;
-        qproperty-alignment: AlignRight | AlignVCenter;
     }}
     QLabel#WizardSecurityNote {{ background: {highlight}; color: {primary}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 10px 12px; font-weight: 650; }}
     QLabel#AuthHeroTitle {{ font-size: {auth_hero_title_size}px; font-weight: 900; color: #FFFFFF; }}
