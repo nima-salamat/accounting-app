@@ -236,7 +236,7 @@ class SetupWizard(QDialog):
             ("03", "داده‌های امن", "اطلاعات روی سرور می‌ماند؛ کلاینت از API استفاده می‌کند."),
         ):
             card = QFrame()
-            card.setObjectName("WizardFeatureCard")
+            card.setObjectName("Card")
             card.setMinimumHeight(116)
             card.setSizePolicy(
                 QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
