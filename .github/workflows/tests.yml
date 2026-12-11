@@ -51,6 +51,12 @@ jobs:
           from client.ui.kiosk_settings_page import KioskSettingsPage
           from client.ui.sales_page import SalesPage
           from client.ui.setup_wizard import SetupWizard
+          from client.ui.theme import stylesheet
+
+          dark_stylesheet = stylesheet("dark")
+          light_stylesheet = stylesheet("light")
+          assert "direction:" not in dark_stylesheet + light_stylesheet
+          assert "qproperty-alignment:" not in dark_stylesheet + light_stylesheet
 
           app = QApplication([])
           api = AccountingApiClient("http://127.0.0.1:8000")
@@ -70,6 +76,8 @@ jobs:
           assert wizard.business_profile_help.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_title.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_help.alignment() & Qt.AlignmentFlag.AlignRight
+          assert wizard.business_profile_combo.lineEdit().isReadOnly()
+          assert wizard.business_profile_combo.lineEdit().alignment() & Qt.AlignmentFlag.AlignRight
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
           assert wizard.business_profile_combo.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
