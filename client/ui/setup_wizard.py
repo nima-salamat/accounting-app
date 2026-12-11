@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QDialog,
-    QScrollArea, QSizePolicy,
+    QScrollArea, QSizePolicy, QLayout,
 )
 
 from client.ui.worker import ApiWorker
@@ -29,8 +29,8 @@ class SetupWizard(QDialog):
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setObjectName("WizardRoot")
         root = QVBoxLayout(self)
-        root.setContentsMargins(30, 26, 30, 24)
-        root.setSpacing(16)
+        root.setContentsMargins(24, 20, 24, 20)
+        root.setSpacing(12)
 
         top = QHBoxLayout()
         brand = QVBoxLayout()
@@ -62,23 +62,20 @@ class SetupWizard(QDialog):
         self.step_header.setObjectName("WizardStepHeader")
         root.addWidget(self.step_header)
         self.pages = QStackedWidget()
-        # Let the stacked page report its real content minimum to QScrollArea;
-        # forcing a zero minimum here would let the page shrink and clip its
-        # own layouts instead of producing a scrollbar.
+        self.pages.setObjectName("WizardSteps")
+        self.pages.setMinimumSize(0, 0)
         self.pages.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
-        self.page_scroll = QScrollArea()
-        self.page_scroll.setObjectName("WizardPageScroll")
-        self.page_scroll.setWidgetResizable(True)
-        self.page_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.page_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.page_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.page_scroll.setWidget(self.pages)
-        root.addWidget(self.page_scroll, 1)
-        self.pages.addWidget(self._welcome_page())
-        self.pages.addWidget(self._admin_page())
-        self.pages.addWidget(self._review_page())
+        root.addWidget(self.pages, 1)
+
+        # Each step owns its own scroll area. This is important: scrolling the
+        # QStackedWidget as one widget does not preserve the active page's
+        # layout minimum when another step has a different content size.
+        self.pages.addWidget(self._scroll_step(self._welcome_page()))
+        self.pages.addWidget(self._scroll_step(self._admin_page()))
+        self.pages.addWidget(self._scroll_step(self._review_page()))
+        self.page_scroll = self.pages.currentWidget()
 
         self.message = QLabel()
         self.message.setObjectName("AuthMessage")
@@ -116,11 +113,33 @@ class SetupWizard(QDialog):
         self.back_button.hide()
         self._update_theme(mode)
 
+    def _scroll_step(self, page):
+        """Keep the step's full layout height and scroll when the dialog is short."""
+        page_layout = page.layout()
+        if page_layout is not None:
+            page_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        page.setMinimumWidth(0)
+        page.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
+
+        scroll = QScrollArea()
+        scroll.setObjectName("WizardStepScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setWidget(page)
+        scroll.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
+        return scroll
+
     def _card(self, title, subtitle):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(14)
+        layout.setSpacing(11)
         heading = QLabel(title)
         heading.setObjectName("WizardStepTitle")
         detail = QLabel(subtitle)
@@ -143,9 +162,10 @@ class SetupWizard(QDialog):
         ):
             card = QFrame()
             card.setObjectName("Card")
+            card.setMinimumHeight(112)
             c = QVBoxLayout(card)
-            c.setContentsMargins(16, 14, 16, 14)
-            c.setSpacing(7)
+            c.setContentsMargins(12, 10, 12, 10)
+            c.setSpacing(5)
             n = QLabel(number)
             n.setObjectName("WizardFeatureNumber")
             h = QLabel(title)
@@ -174,7 +194,6 @@ class SetupWizard(QDialog):
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
-        self.company_name_edit.returnPressed.connect(self.next)
         self.business_profile_combo = QComboBox()
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("PageSubtitle")
@@ -207,9 +226,9 @@ class SetupWizard(QDialog):
         form_card = QFrame()
         form_card.setObjectName("Card")
         form_layout = QFormLayout(form_card)
-        form_layout.setContentsMargins(22, 20, 22, 20)
-        form_layout.setVerticalSpacing(15)
-        form_layout.setHorizontalSpacing(18)
+        form_layout.setContentsMargins(18, 16, 18, 16)
+        form_layout.setVerticalSpacing(11)
+        form_layout.setHorizontalSpacing(14)
         form_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.username = QLineEdit()
         self.username.setPlaceholderText("مثلاً system_admin")
@@ -219,17 +238,9 @@ class SetupWizard(QDialog):
         self.confirmation = QLineEdit()
         self.confirmation.setEchoMode(QLineEdit.EchoMode.Password)
         self.confirmation.setPlaceholderText("رمز را دوباره وارد کنید")
-        self.username.returnPressed.connect(
-            lambda: self.password.setFocus(Qt.FocusReason.TabFocusReason)
-        )
-        self.password.returnPressed.connect(
-            lambda: self.confirmation.setFocus(Qt.FocusReason.TabFocusReason)
-        )
-        self.confirmation.returnPressed.connect(self.next)
         self.setup_token = QLineEdit()
         self.setup_token.setEchoMode(QLineEdit.EchoMode.Password)
         self.setup_token.setPlaceholderText("اگر سرور راه دور است، توکن نصب را وارد کنید")
-        self.setup_token.returnPressed.connect(self.next)
         self.reveal = QCheckBox("نمایش رمزها")
         self.reveal.toggled.connect(self._toggle_passwords)
         form_layout.addRow("نام کاربری", self.username)
@@ -279,6 +290,7 @@ class SetupWizard(QDialog):
 
     def _set_step(self, index):
         self.pages.setCurrentIndex(index)
+        self.page_scroll = self.pages.currentWidget()
         labels = ["مرحله ۱ از ۳ · آشنایی", "مرحله ۲ از ۳ · حساب مدیر", "مرحله ۳ از ۳ · بررسی نهایی"]
         self.step_header.setText(labels[index])
         self.progress.setValue((index + 1) * 33 if index < 2 else 100)
@@ -293,6 +305,7 @@ class SetupWizard(QDialog):
         self.cancel_button.setDefault(False)
         self.back_button.setDefault(False)
         self.page_scroll.verticalScrollBar().setValue(0)
+        self.page_scroll.horizontalScrollBar().setValue(0)
         self.message.clear()
 
     def back(self):
@@ -309,12 +322,15 @@ class SetupWizard(QDialog):
             password = self.password.text()
             if len(username) < 4:
                 self.message.setText("نام کاربری باید حداقل ۴ نویسه داشته باشد.")
+                self.username.setFocus()
                 return
             if len(password) < 12:
                 self.message.setText("برای حساب مدیر، رمز عبور حداقل ۱۲ نویسه‌ای انتخاب کنید.")
+                self.password.setFocus()
                 return
             if password != self.confirmation.text():
                 self.message.setText("تکرار رمز عبور با رمز یکسان نیست.")
+                self.confirmation.setFocus()
                 return
             self.review_user.setText("مدیر اصلی: {}".format(username))
             self._set_step(2)
