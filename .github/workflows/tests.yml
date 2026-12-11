@@ -141,7 +141,8 @@ jobs:
           assert wizard.business_profile_combo.view().isVisible()
           assert wizard.business_profile_combo.popup_open
 
-          # A second completed click on the text area toggles the popup closed.
+          # A second click on the text area closes it through the application
+          # event filter, without consuming the initial opening release.
           QTest.mouseClick(
               wizard.business_profile_combo, Qt.MouseButton.LeftButton,
               pos=combo_center,
@@ -150,8 +151,8 @@ jobs:
           assert not wizard.business_profile_combo.view().isVisible()
           assert not wizard.business_profile_combo.popup_open
 
-          # The native arrow hit target also opens the menu and remains open
-          # after the mouse is released.
+          # Clicking the native arrow target also opens and remains open after
+          # release; a second click on the same target closes it.
           arrow_area = QPoint(8, wizard.business_profile_combo.height() // 2)
           QTest.mousePress(
               wizard.business_profile_combo, Qt.MouseButton.LeftButton,
@@ -164,10 +165,21 @@ jobs:
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
           assert wizard.business_profile_combo.popup_open
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=arrow_area,
+          )
+          app.processEvents()
+          assert not wizard.business_profile_combo.view().isVisible()
+          assert not wizard.business_profile_combo.popup_open
 
-          # Selecting an item closes the popup normally and changes the
-          # description; the native popup is not intercepted by custom input.
-
+          # Item clicks must pass through the application event filter.
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
+          app.processEvents()
+          assert wizard.business_profile_combo.view().isVisible()
           selected_index = wizard.business_profile_combo.model().index(1, 0)
           selected_rect = wizard.business_profile_combo.view().visualRect(selected_index)
           assert selected_rect.isValid()
