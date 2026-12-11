@@ -88,6 +88,8 @@ jobs:
           assert wizard.business_profile_field_label is not None
           assert wizard.business_profile_field_label.alignment() & Qt.AlignmentFlag.AlignRight
           assert wizard.business_profile_field_label.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.company_card.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.company_card_layout.direction().name == "TopToBottom"
           assert wizard.business_profile_combo.view().minimumWidth() >= 320
           assert wizard.business_profile_combo._indicator is not None
           assert wizard.business_profile_combo._indicator.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -109,7 +111,9 @@ jobs:
           app.processEvents()
           assert all(card.height() < 200 for card in wizard.feature_cards)
           assert wizard.business_profile_help.width() >= wizard.business_profile_help_panel.contentsRect().width() - 1
+          assert wizard.business_profile_title.width() >= wizard.business_profile_help_panel.contentsRect().width() - 1
           assert wizard.business_profile_help_panel.width() > wizard.business_profile_combo.width()
+          assert wizard.business_profile_field_label.geometry().center().x() > wizard.business_profile_combo.geometry().center().x()
           wizard.page_scroll.ensureWidgetVisible(wizard.business_profile_combo)
           app.processEvents()
           wizard.business_profile_combo.resize(360, 40)
