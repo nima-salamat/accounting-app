@@ -57,6 +57,7 @@ class AuthPage(QWidget):
 
         self.card = QFrame()
         self.card.setObjectName("AuthCard")
+        self.card.setMinimumWidth(820)
         self.card.setMaximumWidth(1020)
         card_layout = QHBoxLayout(self.card)
         card_layout.setContentsMargins(8, 8, 8, 8)
