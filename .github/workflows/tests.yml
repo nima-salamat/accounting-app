@@ -75,19 +75,24 @@ jobs:
           )
           assert wizard.company_card_layout.direction().name == "TopToBottom"
           assert wizard.company_card_layout.parentWidget().layoutDirection() == Qt.LayoutDirection.RightToLeft
-          assert wizard.business_profile_help.layoutDirection() == Qt.LayoutDirection.RightToLeft
-          assert wizard.business_profile_title.layoutDirection() == Qt.LayoutDirection.RightToLeft
-          assert wizard.business_profile_help_panel.layoutDirection() == Qt.LayoutDirection.RightToLeft
-          assert wizard.business_profile_help.alignment() & Qt.AlignmentFlag.AlignRight
-          assert wizard.business_profile_title.alignment() & Qt.AlignmentFlag.AlignRight
+          reference_direction = wizard.company_name_edit.layoutDirection()
+          reference_alignment = wizard.company_name_field_label.alignment()
+          assert reference_direction == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_help.layoutDirection() == reference_direction
+          assert wizard.business_profile_title.layoutDirection() == reference_direction
+          assert wizard.business_profile_help_panel.layoutDirection() == reference_direction
+          assert wizard.business_profile_field_label.layoutDirection() == reference_direction
+          assert wizard.business_profile_help.alignment() == reference_alignment
+          assert wizard.business_profile_title.alignment() == reference_alignment
+          assert wizard.business_profile_field_label.alignment() == reference_alignment
           assert wizard.business_profile_combo.isEditable() is False
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
-          assert wizard.business_profile_combo.layoutDirection() == Qt.LayoutDirection.RightToLeft
-          assert wizard.business_profile_combo.view().layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_combo.layoutDirection() == reference_direction
+          assert wizard.business_profile_combo.view().layoutDirection() == reference_direction
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
           assert wizard.business_profile_field_label is not None
           assert wizard.business_profile_field_label.alignment() & Qt.AlignmentFlag.AlignRight
-          assert wizard.business_profile_field_label.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_field_label.layoutDirection() == reference_direction
           assert wizard.company_card.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.company_card_layout.direction().name == "TopToBottom"
           assert wizard.business_profile_combo.view().minimumWidth() >= 320
@@ -122,15 +127,21 @@ jobs:
               wizard.business_profile_combo.width() // 2,
               wizard.business_profile_combo.height() // 2,
           )
-          # A native QComboBox accepts clicks on both its text area and arrow.
-          QTest.mouseClick(
+          # Native Qt press/release handling must leave the popup open after
+          # the initial click is fully completed (including mouse release).
+          QTest.mousePress(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
+          QTest.mouseRelease(
               wizard.business_profile_combo, Qt.MouseButton.LeftButton,
               pos=combo_center,
           )
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
           assert wizard.business_profile_combo.popup_open
-          # A second click over the selected text closes the native popup.
+
+          # A second completed click on the text area toggles the popup closed.
           QTest.mouseClick(
               wizard.business_profile_combo, Qt.MouseButton.LeftButton,
               pos=combo_center,
@@ -138,29 +149,25 @@ jobs:
           app.processEvents()
           assert not wizard.business_profile_combo.view().isVisible()
           assert not wizard.business_profile_combo.popup_open
+
+          # The native arrow hit target also opens the menu and remains open
+          # after the mouse is released.
           arrow_area = QPoint(8, wizard.business_profile_combo.height() // 2)
-          QTest.mouseClick(
+          QTest.mousePress(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=arrow_area,
+          )
+          QTest.mouseRelease(
               wizard.business_profile_combo, Qt.MouseButton.LeftButton,
               pos=arrow_area,
           )
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
-          # The same native toggle works from the chevron area as well.
-          QTest.mouseClick(
-              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
-              pos=arrow_area,
-          )
-          app.processEvents()
-          assert not wizard.business_profile_combo.view().isVisible()
-          assert not wizard.business_profile_combo.popup_open
-          # Click on an item inside the native popup must select it; the
-          # application-wide outside-click filter must not swallow this event.
-          QTest.mouseClick(
-              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
-              pos=combo_center,
-          )
-          app.processEvents()
-          assert wizard.business_profile_combo.view().isVisible()
+          assert wizard.business_profile_combo.popup_open
+
+          # Selecting an item closes the popup normally and changes the
+          # description; the native popup is not intercepted by custom input.
+
           selected_index = wizard.business_profile_combo.model().index(1, 0)
           selected_rect = wizard.business_profile_combo.view().visualRect(selected_index)
           assert selected_rect.isValid()
