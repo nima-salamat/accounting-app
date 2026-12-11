@@ -357,6 +357,9 @@ def stylesheet(mode="light", design=None):
     QComboBox#WizardBusinessProfile::drop-down:hover {{
         background: {highlight}; border-left-color: {primary};
     }}
+    QComboBox#WizardBusinessProfile::down-arrow {{
+        image: none; width: 0px; height: 0px;
+    }}
     QListView#WizardBusinessProfilePopup {{
         background: {surface}; color: {text};
         border: 1px solid {border}; border-radius: 10px;
