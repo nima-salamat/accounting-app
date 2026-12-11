@@ -268,8 +268,15 @@ def stylesheet(mode="light", design=None):
     QLabel#WizardStepSubtitle {{ color: {muted}; font-size: {font_size}px; }}
     QLabel#WizardFeatureNumber {{ color: {primary}; font-size: 22px; font-weight: 900; }}
     QLabel#WizardFeatureTitle {{ color: {text}; font-size: 14px; font-weight: 800; }}
-    QLabel#WizardContentTitle {{ color: {text}; font-size: {font_size}px; font-weight: 800; }}
-    QLabel#WizardContentDescription {{ color: {muted}; font-size: {font_size}px; }}
+    QWidget#WizardProfileDescription {{ direction: rtl; }}
+    QLabel#WizardContentTitle {{
+        color: {text}; font-size: {font_size}px; font-weight: 800;
+        qproperty-alignment: AlignRight | AlignVCenter;
+    }}
+    QLabel#WizardContentDescription {{
+        color: {muted}; font-size: {font_size}px;
+        qproperty-alignment: AlignRight | AlignVCenter;
+    }}
     QLabel#WizardSecurityNote {{ background: {highlight}; color: {primary}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 10px 12px; font-weight: 650; }}
     QLabel#AuthHeroTitle {{ font-size: {auth_hero_title_size}px; font-weight: 900; color: #FFFFFF; }}
     QLabel#AuthHeroSubtitle {{ font-size: {font_size}px; color: #B6C5DC; }}
@@ -343,40 +350,45 @@ def stylesheet(mode="light", design=None):
     QComboBox::drop-down {{ border: none; width: 24px; }}
     QComboBox#WizardBusinessProfile {{
         background: {surface}; color: {text}; border: 1px solid {border};
-        border-radius: {corner_radius}px; padding: 7px 12px;
-        min-height: 36px; selection-background-color: {selection};
+        border-radius: 11px; padding: 8px 14px 8px 52px;
+        min-height: 40px; font-weight: 650;
+        selection-background-color: {selection};
         selection-color: {selection_text};
     }}
-    QComboBox#WizardBusinessProfile:hover,
-    QComboBox#WizardBusinessProfile:focus {{ border: 1px solid {primary}; }}
+    QComboBox#WizardBusinessProfile:hover {{
+        border-color: {primary};
+        background: {surface_alt};
+    }}
+    QComboBox#WizardBusinessProfile:focus {{
+        border: 1.5px solid {primary};
+        background: {surface};
+    }}
     QComboBox#WizardBusinessProfile::drop-down {{
         subcontrol-origin: padding; subcontrol-position: left center;
-        width: 36px; background: {surface_alt};
-        border-left: 1px solid {border};
-        border-top-left-radius: {corner_radius}px;
-        border-bottom-left-radius: {corner_radius}px;
+        width: 38px; margin: 4px;
+        border: none; border-radius: 8px;
+        background: {surface_alt};
     }}
     QComboBox#WizardBusinessProfile::drop-down:hover {{
-        background: {highlight}; border-left-color: {primary};
+        background: {highlight};
     }}
     QComboBox#WizardBusinessProfile::down-arrow {{
         image: none; width: 0px; height: 0px;
     }}
     QListView#WizardBusinessProfilePopup {{
         background: {surface}; color: {text};
-        border: 1px solid {border}; border-radius: 10px;
-        padding: 5px; outline: 0;
+        border: 1px solid {border}; border-radius: 13px;
+        padding: 7px; outline: 0;
     }}
     QListView#WizardBusinessProfilePopup::item {{
         color: {text}; background: transparent;
-        padding: 9px 12px; border-radius: 6px;
-        min-height: 30px;
+        padding: 0px; border: none; min-height: 54px;
     }}
-    QListView#WizardBusinessProfilePopup::item:hover {{
-        background: {highlight}; color: {text};
-    }}
-    QListView#WizardBusinessProfilePopup::item:selected {{
-        background: {selection}; color: {selection_text}; font-weight: 750;
+    QListView#WizardBusinessProfilePopup::item:hover,
+    QListView#WizardBusinessProfilePopup::item:selected,
+    QListView#WizardBusinessProfilePopup::item:selected:active,
+    QListView#WizardBusinessProfilePopup::item:selected:!active {{
+        background: transparent; color: {text};
     }}
     QTableWidget, QTableView {{ background: {surface}; alternate-background-color: {surface_alt}; border: 1px solid {border}; border-radius: {corner_radius}px; gridline-color: transparent; selection-background-color: {selection}; selection-color: {selection_text}; outline: 0; }}
     QTableWidget#ResourceTable::item:selected, QTableWidget#ResourceTable::item:selected:!active {{ background: {selection}; color: {selection_text}; }}
