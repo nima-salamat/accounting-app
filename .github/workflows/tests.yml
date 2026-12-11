@@ -67,8 +67,18 @@ jobs:
               if p["key"] == wizard.business_profile_combo.currentData()
           )
           assert wizard.business_profile_help.text() == selected_profile["description"]
+          assert wizard.business_profile_help.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_title.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_help.alignment() & Qt.AlignmentFlag.AlignRight
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
+          assert wizard.business_profile_combo.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
+          assert type(wizard.business_profile_combo.view().itemDelegate()).__name__ == "ProfileItemDelegate"
+          assert wizard.business_profile_combo.view().minimumWidth() >= 320
+          for row, profile in enumerate(profile_options()):
+              assert wizard.business_profile_combo.itemData(
+                  row, wizard.business_profile_combo.view().itemDelegate().DESCRIPTION_ROLE
+              ) == profile["description"]
           assert wizard.width() <= wizard.screen().availableGeometry().width()
           assert wizard.height() <= wizard.screen().availableGeometry().height()
           assert isinstance(wizard.pages.widget(0), QScrollArea)
