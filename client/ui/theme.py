@@ -282,7 +282,9 @@ def stylesheet(mode="light", design=None):
     QPushButton#AuthLoginButton:hover {{ background: {primary_hover}; }}
     QPushButton#AuthSetupButton {{ background: {surface_alt}; color: {primary}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 9px 14px; font-weight: 800; }}
     QPushButton#AuthSetupButton:hover {{ background: {highlight}; border-color: {primary}; }}
-    QPushButton#AuthConnectButton {{ min-width: 88px; background: {surface}; }}
+    QPushButton#AuthConnectButton {{ min-width: 92px; background: {surface}; color: {text}; border: 1px solid {border}; border-radius: {corner_radius}px; padding: 8px 15px; font-weight: 750; }}
+    QPushButton#AuthConnectButton:hover {{ background: {highlight}; border-color: {primary}; }}
+    QPushButton#AuthConnectButton[busy="true"] {{ background: {surface_alt}; color: {muted}; border-color: {border}; border-radius: {corner_radius}px; }}
     QLineEdit#AuthInput {{ min-height: 34px; padding: 8px 13px; }}
     QCheckBox#AuthRemember {{ font-weight: 650; padding: 3px 0; }}
     QLabel#MetricValue {{ font-size: {metric_size}px; font-weight: 800; }}
