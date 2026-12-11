@@ -39,13 +39,13 @@ class AuthPage(QWidget):
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(22, 18, 22, 18)
-        outer.setSpacing(8)
+        outer.setContentsMargins(26, 22, 26, 22)
+        outer.setSpacing(12)
 
         content = QWidget()
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(8, 0, 8, 0)
-        content_layout.setSpacing(8)
+        content_layout.setContentsMargins(10, 4, 10, 4)
+        content_layout.setSpacing(14)
         header = QHBoxLayout()
         header.addStretch(1)
         self.theme_button = QPushButton("☾  تم تاریک")
@@ -57,10 +57,67 @@ class AuthPage(QWidget):
 
         self.card = QFrame()
         self.card.setObjectName("AuthCard")
-        self.card.setMaximumWidth(500)
-        card_layout = QVBoxLayout(self.card)
-        card_layout.setContentsMargins(24, 22, 24, 22)
-        card_layout.setSpacing(11)
+        self.card.setMaximumWidth(1020)
+        card_layout = QHBoxLayout(self.card)
+        card_layout.setContentsMargins(8, 8, 8, 8)
+        card_layout.setSpacing(8)
+
+        # A compact brand panel balances the wider form without changing the authentication flow.
+        self.hero_panel = QFrame()
+        self.hero_panel.setObjectName("AuthHero")
+        self.hero_panel.setMinimumWidth(245)
+        self.hero_panel.setMaximumWidth(315)
+        hero_layout = QVBoxLayout(self.hero_panel)
+        hero_layout.setContentsMargins(24, 28, 24, 24)
+        hero_layout.setSpacing(16)
+
+        brandmark = QLabel("A")
+        brandmark.setObjectName("AuthBrandmark")
+        brandmark.setFixedSize(60, 60)
+        brandmark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(brandmark, 0, Qt.AlignmentFlag.AlignRight)
+
+        hero_title = QLabel("حسابداری، منظم‌تر از همیشه")
+        hero_title.setObjectName("AuthHeroTitle")
+        hero_title.setWordWrap(True)
+        hero_layout.addWidget(hero_title)
+
+        hero_subtitle = QLabel("فروش، موجودی و گزارش‌های مالی را در یک محیط یکپارچه مدیریت کنید.")
+        hero_subtitle.setObjectName("AuthHeroSubtitle")
+        hero_subtitle.setWordWrap(True)
+        hero_layout.addWidget(hero_subtitle)
+
+        for feature_title, feature_detail in (
+            ("اطلاعات یکپارچه", "داده‌های کسب‌وکار از یک سرور مرکزی دریافت می‌شوند."),
+            ("دسترسی کنترل‌شده", "ورود کاربران و دستگاه‌ها تحت مدیریت مدیر سیستم است."),
+            ("شروع امن", "حساب مدیر اولیه با رمز شخصی شما ساخته می‌شود."),
+        ):
+            feature = QFrame()
+            feature.setObjectName("AuthFeature")
+            feature_layout = QVBoxLayout(feature)
+            feature_layout.setContentsMargins(12, 10, 12, 10)
+            feature_layout.setSpacing(4)
+            heading = QLabel(feature_title)
+            heading.setObjectName("AuthFeatureTitle")
+            detail = QLabel(feature_detail)
+            detail.setObjectName("AuthFeatureSubtitle")
+            detail.setWordWrap(True)
+            feature_layout.addWidget(heading)
+            feature_layout.addWidget(detail)
+            hero_layout.addWidget(feature)
+
+        hero_layout.addStretch(1)
+        hero_footer = QLabel("Accounting App  ·  Desktop Client")
+        hero_footer.setObjectName("AuthHeroFooter")
+        hero_layout.addWidget(hero_footer)
+        main_layout.addWidget(self.hero_panel)
+
+        self.main_panel = QWidget()
+        self.main_panel.setObjectName("AuthMainPanel")
+        main_layout = QVBoxLayout(self.main_panel)
+        main_layout.setContentsMargins(28, 24, 28, 24)
+        main_layout.setSpacing(13)
+
         self.auth_eyebrow = QLabel("حساب کاربری شما")
         self.auth_eyebrow.setObjectName("AuthEyebrow")
         self.title = QLabel("ورود به حساب")
@@ -68,9 +125,10 @@ class AuthPage(QWidget):
         self.subtitle = QLabel("برای ادامه، به سرور حسابداری متصل شوید و با حساب خود وارد شوید.")
         self.subtitle.setObjectName("PageSubtitle")
         self.subtitle.setWordWrap(True)
-        self.auth_eyebrow.hide()
-        self.subtitle.hide()
-        card_layout.addWidget(self.title)
+        main_layout.addWidget(self.auth_eyebrow)
+        main_layout.addWidget(self.title)
+        main_layout.addWidget(self.subtitle)
+        main_layout.addWidget(self.main_panel, 1)
 
         self.connection_panel = QFrame()
         self.connection_panel.setObjectName("AuthSection")
@@ -104,7 +162,7 @@ class AuthPage(QWidget):
         self.server_status = QLabel("●  هنوز به سروری وصل نشده‌اید")
         self.server_status.setObjectName("AuthConnectionStatus")
         connection_layout.addWidget(self.server_status)
-        card_layout.addWidget(self.connection_panel)
+        main_layout.addWidget(self.connection_panel)
 
         self.login_form = QWidget()
         self.login_form.setObjectName("AuthForm")
@@ -141,7 +199,7 @@ class AuthPage(QWidget):
         login_layout.addRow("نام کاربری", self.username)
         login_layout.addRow("رمز عبور", password_row)
         login_layout.addRow("نام دستگاه", self.client_name)
-        card_layout.addWidget(self.login_form)
+        main_layout.addWidget(self.login_form)
 
         self.remember_session_checkbox = QCheckBox("ورود خودکار در اجرای بعدی")
         self.remember_session_checkbox.setObjectName("AuthRemember")
@@ -149,17 +207,19 @@ class AuthPage(QWidget):
             self.local_settings.value("remember_session", True, type=bool)
         )
         self.remember_session_checkbox.toggled.connect(self._remember_setting_changed)
-        card_layout.addWidget(self.remember_session_checkbox)
+        main_layout.addWidget(self.remember_session_checkbox)
 
         self.login_button = QPushButton("ورود به محیط کار   ←")
         self.login_button.setObjectName("AuthLoginButton")
-        self.login_button.setMinimumHeight(42)
+        self.login_button.setMinimumHeight(48)
         self.login_button.clicked.connect(self.login)
-        card_layout.addWidget(self.login_button)
-        self.setup_button = QPushButton("راه‌اندازی اولیه و ساخت مدیر")
+        main_layout.addWidget(self.login_button)
+        self.setup_button = QPushButton("شروع راه‌اندازی و ساخت مدیر   ←")
+        self.setup_button.setObjectName("AuthSetupButton")
+        self.setup_button.setMinimumHeight(46)
         self.setup_button.clicked.connect(self.open_setup_wizard)
         self.setup_button.hide()
-        card_layout.addWidget(self.setup_button)
+        main_layout.addWidget(self.setup_button)
 
         # Explicit focus order is stable even though the password row contains
         # a nested widget and an icon-only button.
@@ -198,12 +258,13 @@ class AuthPage(QWidget):
         pending_layout.addWidget(self.pending_progress)
         pending_layout.addWidget(self.cancel_pending_button)
         self.pending_panel.hide()
-        card_layout.addWidget(self.pending_panel)
+        main_layout.addWidget(self.pending_panel)
 
         self.message = QLabel()
         self.message.setObjectName("AuthMessage")
         self.message.setWordWrap(True)
-        card_layout.addWidget(self.message)
+        main_layout.addWidget(self.message)
+        main_layout.addStretch(1)
         content_layout.addWidget(self.card, 0, Qt.AlignmentFlag.AlignHCenter)
         content_layout.addStretch(2)
         # Scroll instead of clipping login controls on short or high-DPI displays.
@@ -298,11 +359,12 @@ class AuthPage(QWidget):
         self.setup_button.setVisible(self.setup_required)
         self.login_form.setVisible(not self.setup_required)
         self.login_button.setVisible(not self.setup_required)
+        self.auth_eyebrow.setText("شروع امن برنامه" if self.setup_required else "حساب کاربری شما")
         self.title.setText("راه‌اندازی اولیه" if self.setup_required else "ورود به حساب")
         self.subtitle.setText(
-            "برای شروع، حساب مدیر اصلی را بسازید."
+            "برای شروع، اطلاعات کسب‌وکار و حساب مدیر اصلی را در چند گام ثبت کنید."
             if self.setup_required else
-            "نشست کاربری خود را با نام کاربری و رمز عبور آغاز کنید."
+            "برای ادامه، به سرور متصل شوید و با حساب کاربری خود وارد شوید."
         )
         self.server_status.setText("●  سرور آماده است")
         self.server_status.setProperty("connected", True)
