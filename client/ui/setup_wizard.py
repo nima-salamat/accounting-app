@@ -1,13 +1,15 @@
 """Polished multi-step first-run wizard for provisioning the initial administrator."""
 import uuid
 
-from PySide6.QtCore import Qt, Signal, Slot
-from PySide6.QtGui import QGuiApplication, QPainter, QPalette, QPen
+from PySide6.QtCore import Qt, Signal, Slot, QSize, QRect
+from PySide6.QtGui import (
+    QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPalette, QPen,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
     QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout, QStyle,
-    QStyleOptionComboBox,
+    QStyleOptionComboBox, QStyledItemDelegate,
 )
 
 from client.ui.worker import ApiWorker
@@ -47,6 +49,84 @@ class ProfileComboBox(QComboBox):
                          center.x(), center.y() + 2)
         painter.drawLine(center.x(), center.y() + 2,
                          center.x() + 4, center.y() - 2)
+
+
+class ProfileItemDelegate(QStyledItemDelegate):
+    """Two-line, RTL dropdown rows with clear hover and selected states."""
+
+    DESCRIPTION_ROLE = Qt.ItemDataRole.UserRole + 1
+
+    def __init__(self, combo, parent=None):
+        super().__init__(parent or combo)
+        self.combo = combo
+
+    def sizeHint(self, option, index):
+        base = super().sizeHint(option, index)
+        return QSize(max(base.width(), 300), 58)
+
+    def paint(self, painter, option, index):
+        painter.save()
+        row = option.rect.adjusted(5, 2, -5, -2)
+        selected = index.row() == self.combo.currentIndex()
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        highlight = option.palette.color(QPalette.ColorRole.Highlight)
+        text_color = option.palette.color(QPalette.ColorRole.Text)
+        muted_color = option.palette.color(QPalette.ColorRole.Mid)
+
+        if selected or hovered:
+            tint = QColor(highlight)
+            tint.setAlpha(30 if selected else 15)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(tint)
+            painter.drawRoundedRect(row, 8, 8)
+
+        title_color = highlight if selected else text_color
+        painter.setPen(title_color)
+        title_font = QFont(option.font)
+        title_font.setWeight(
+            QFont.Weight.DemiBold if selected else QFont.Weight.Medium
+        )
+        title_rect = QRect(row.left() + 38, row.top() + 7, row.width() - 52, 20)
+        title = index.data(Qt.ItemDataRole.DisplayRole) or ""
+        painter.setFont(title_font)
+        painter.drawText(
+            title_rect,
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            QFontMetrics(title_font).elidedText(
+                str(title), Qt.TextElideMode.ElideLeft, title_rect.width()
+            ),
+        )
+
+        description = index.data(self.DESCRIPTION_ROLE) or ""
+        if description:
+            description_font = QFont(option.font)
+            description_font.setPointSizeF(max(8.0, option.font.pointSizeF() - 1.0))
+            painter.setFont(description_font)
+            painter.setPen(muted_color)
+            description_rect = QRect(
+                row.left() + 38, row.top() + 29, row.width() - 52, 17
+            )
+            painter.drawText(
+                description_rect,
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                QFontMetrics(description_font).elidedText(
+                    str(description), Qt.TextElideMode.ElideLeft,
+                    description_rect.width(),
+                ),
+            )
+
+        # A compact selection mark sits at the left edge of the RTL row.
+        center_x = row.left() + 20
+        center_y = row.center().y()
+        mark_color = highlight if selected else muted_color
+        painter.setPen(QPen(mark_color, 1.6))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(center_x - 6, center_y - 6, 12, 12)
+        if selected:
+            painter.setPen(QPen(highlight, 1.8))
+            painter.drawLine(center_x - 3, center_y, center_x - 1, center_y + 2)
+            painter.drawLine(center_x - 1, center_y + 2, center_x + 3, center_y - 3)
+        painter.restore()
 
 
 class SetupWizard(QDialog):
@@ -279,8 +359,13 @@ class SetupWizard(QDialog):
         self.company_name_edit.returnPressed.connect(self.next)
         self.business_profile_combo = ProfileComboBox()
         self.business_profile_combo.setObjectName("WizardBusinessProfile")
-        self.business_profile_combo.setMinimumHeight(38)
-        self.business_profile_combo.setMinimumContentsLength(20)
+        self.business_profile_combo.setMinimumHeight(42)
+        self.business_profile_combo.setMinimumWidth(280)
+        self.business_profile_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.business_profile_combo.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.business_profile_combo.setMinimumContentsLength(14)
         self.business_profile_combo.setMaxVisibleItems(8)
         self.business_profile_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.business_profile_combo.setSizeAdjustPolicy(
@@ -290,9 +375,18 @@ class SetupWizard(QDialog):
         profile_view.setObjectName("WizardBusinessProfilePopup")
         profile_view.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         profile_view.setFrameShape(QFrame.Shape.NoFrame)
-        profile_view.setMinimumWidth(280)
+        profile_view.setMinimumWidth(320)
         profile_view.setUniformItemSizes(True)
         profile_view.setSpacing(2)
+        profile_view.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        profile_view.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        profile_view.setItemDelegate(
+            ProfileItemDelegate(self.business_profile_combo, profile_view)
+        )
         profile_view.setMouseTracking(True)
         profile_view.setTextElideMode(Qt.TextElideMode.ElideNone)
         profile_view.setVerticalScrollMode(
@@ -309,9 +403,15 @@ class SetupWizard(QDialog):
         profile_help_layout.setSpacing(3)
         self.business_profile_title = QLabel("محتوای بسته")
         self.business_profile_title.setObjectName("WizardContentTitle")
+        self.business_profile_title.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.business_profile_title.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("WizardContentDescription")
         self.business_profile_help.setWordWrap(True)
+        self.business_profile_help.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.business_profile_help.setTextFormat(Qt.TextFormat.PlainText)
         self.business_profile_help.setMinimumWidth(0)
         self.business_profile_help.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
@@ -319,12 +419,25 @@ class SetupWizard(QDialog):
         self.business_profile_help.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
-        profile_help_layout.addWidget(self.business_profile_title)
-        profile_help_layout.addWidget(self.business_profile_help)
+        profile_help_panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        profile_help_layout.setAlignment(Qt.AlignmentFlag.AlignRight)
+        profile_help_layout.addWidget(
+            self.business_profile_title, 0, Qt.AlignmentFlag.AlignRight
+        )
+        profile_help_layout.addWidget(
+            self.business_profile_help, 0, Qt.AlignmentFlag.AlignRight
+        )
         self.buy_price_required_check = QCheckBox("قیمت خرید در ثبت کالا الزامی باشد")
         self.buy_price_required_check.setChecked(True)
         for profile in profile_options():
             self.business_profile_combo.addItem(profile["label"], profile["key"])
+            row = self.business_profile_combo.count() - 1
+            self.business_profile_combo.setItemData(
+                row, profile["description"], ProfileItemDelegate.DESCRIPTION_ROLE
+            )
+            self.business_profile_combo.setItemData(
+                row, profile["description"], Qt.ItemDataRole.ToolTipRole
+            )
         self.business_profile_combo.currentIndexChanged.connect(self._profile_changed)
         company_form.addRow("نام کسب‌وکار", self.company_name_edit)
         company_form.addRow("بستهٔ آماده", self.business_profile_combo)
