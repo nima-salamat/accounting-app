@@ -61,6 +61,12 @@ jobs:
           assert wizard.pages.count() == 3
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
+          wizard.business_profile_combo.resize(360, 40)
+          assert not wizard.business_profile_combo.grab().isNull()
+          wizard.business_profile_combo.showPopup()
+          app.processEvents()
+          assert wizard.business_profile_combo.view().isVisible()
+          wizard.business_profile_combo.hidePopup()
           assert wizard.width() <= wizard.screen().availableGeometry().width()
           assert wizard.height() <= wizard.screen().availableGeometry().height()
           assert isinstance(wizard.pages.widget(0), QScrollArea)
