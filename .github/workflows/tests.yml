@@ -153,6 +153,29 @@ jobs:
           app.processEvents()
           assert not wizard.business_profile_combo.view().isVisible()
           assert not wizard.business_profile_combo.popup_open
+          # Click on an item inside the native popup must select it; the
+          # application-wide outside-click filter must not swallow this event.
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
+          app.processEvents()
+          assert wizard.business_profile_combo.view().isVisible()
+          selected_index = wizard.business_profile_combo.model().index(1, 0)
+          selected_rect = wizard.business_profile_combo.view().visualRect(selected_index)
+          assert selected_rect.isValid()
+          QTest.mouseClick(
+              wizard.business_profile_combo.view().viewport(),
+              Qt.MouseButton.LeftButton, pos=selected_rect.center(),
+          )
+          app.processEvents()
+          assert wizard.business_profile_combo.currentData() == "supermarket"
+          assert not wizard.business_profile_combo.view().isVisible()
+          assert not wizard.business_profile_combo.popup_open
+          selected_profile = next(
+              p for p in profile_options() if p["key"] == "supermarket"
+          )
+          assert wizard.business_profile_help.text() == selected_profile["description"]
           assert wizard.page_scroll.verticalScrollBar().maximum() > 0
           wizard.company_name_edit.setFocus()
           QTest.keyClick(wizard.company_name_edit, Qt.Key.Key_Return)
