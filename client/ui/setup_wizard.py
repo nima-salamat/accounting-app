@@ -122,6 +122,25 @@ class ProfileComboBox(QComboBox):
         indicator.move(x, y)
         indicator.raise_()
 
+    def mousePressEvent(self, event) -> None:
+        # Match TorProxy's SystemProxy selector: toggle once on press and
+        # consume the matching release so Qt cannot immediately reopen it.
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            if self._popup_open:
+                self.hidePopup()
+            else:
+                self.showPopup()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._sync_indicator_geometry()
