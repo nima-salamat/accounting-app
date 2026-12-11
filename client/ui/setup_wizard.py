@@ -19,6 +19,20 @@ from accounting_app.services.business_profiles import build_profile_rows, profil
 class ProfileComboBox(QComboBox):
     """Small, theme-aware chevron instead of the platform-native combo arrow."""
 
+    def mousePressEvent(self, event):
+        # The editable line-edit used to swallow clicks on the selected text.
+        # This combo is a selector, not an editor: toggle the popup from any
+        # point inside the field, including the text area and the arrow area.
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            if self.view().isVisible():
+                self.hidePopup()
+            else:
+                self.showPopup()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
     def paintEvent(self, event):
         super().paintEvent(event)
 
@@ -364,16 +378,9 @@ class SetupWizard(QDialog):
         self.business_profile_combo.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
-        self.business_profile_combo.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-        self.business_profile_combo.setEditable(True)
-        self.business_profile_combo.lineEdit().setReadOnly(True)
-        self.business_profile_combo.lineEdit().setFrame(False)
-        self.business_profile_combo.lineEdit().setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
-        self.business_profile_combo.lineEdit().setLayoutDirection(
-            Qt.LayoutDirection.RightToLeft
-        )
+        # The dialog owns the RTL direction. Let the combo and its popup
+        # inherit it instead of overriding layout direction at each child.
+        self.business_profile_combo.setEditable(False)
         self.business_profile_combo.setMinimumContentsLength(14)
         self.business_profile_combo.setMaxVisibleItems(8)
         self.business_profile_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -382,7 +389,6 @@ class SetupWizard(QDialog):
         )
         profile_view = QListView(self.business_profile_combo)
         profile_view.setObjectName("WizardBusinessProfilePopup")
-        profile_view.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         profile_view.setFrameShape(QFrame.Shape.NoFrame)
         profile_view.setMinimumWidth(320)
         profile_view.setUniformItemSizes(True)
@@ -407,7 +413,7 @@ class SetupWizard(QDialog):
         self.business_profile_combo.setView(profile_view)
         profile_help_panel = QWidget()
         profile_help_panel.setObjectName("WizardProfileDescription")
-        profile_help_panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.business_profile_help_panel = profile_help_panel
         profile_help_panel.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
@@ -416,7 +422,6 @@ class SetupWizard(QDialog):
         profile_help_layout.setSpacing(3)
         self.business_profile_title = QLabel("محتوای بسته")
         self.business_profile_title.setObjectName("WizardContentTitle")
-        self.business_profile_title.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.business_profile_title.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
@@ -426,7 +431,6 @@ class SetupWizard(QDialog):
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("WizardContentDescription")
         self.business_profile_help.setWordWrap(True)
-        self.business_profile_help.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.business_profile_help.setTextFormat(Qt.TextFormat.PlainText)
         self.business_profile_help.setMinimumWidth(0)
         self.business_profile_help.setSizePolicy(
@@ -435,7 +439,6 @@ class SetupWizard(QDialog):
         self.business_profile_help.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
-        profile_help_panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         # Let both labels occupy the complete row width. Their own alignment
         # properties control text placement; aligning the widgets in the
         # layout itself would shrink them to their size hints.
