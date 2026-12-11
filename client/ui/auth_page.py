@@ -110,7 +110,7 @@ class AuthPage(QWidget):
         hero_footer = QLabel("Accounting App  ·  Desktop Client")
         hero_footer.setObjectName("AuthHeroFooter")
         hero_layout.addWidget(hero_footer)
-        main_layout.addWidget(self.hero_panel)
+        card_layout.addWidget(self.hero_panel)
 
         self.main_panel = QWidget()
         self.main_panel.setObjectName("AuthMainPanel")
@@ -128,7 +128,7 @@ class AuthPage(QWidget):
         main_layout.addWidget(self.auth_eyebrow)
         main_layout.addWidget(self.title)
         main_layout.addWidget(self.subtitle)
-        main_layout.addWidget(self.main_panel, 1)
+        card_layout.addWidget(self.main_panel, 1)
 
         self.connection_panel = QFrame()
         self.connection_panel.setObjectName("AuthSection")
