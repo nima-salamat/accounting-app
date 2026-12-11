@@ -176,8 +176,9 @@ class AuthPage(QWidget):
         self.login_form.setObjectName("AuthForm")
         login_layout = QFormLayout(self.login_form)
         login_layout.setContentsMargins(2, 2, 2, 2)
-        login_layout.setHorizontalSpacing(14)
-        login_layout.setVerticalSpacing(10)
+        login_layout.setHorizontalSpacing(16)
+        login_layout.setVerticalSpacing(12)
+        login_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         login_layout.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.username = QLineEdit()
         self.username.setObjectName("AuthInput")
@@ -305,7 +306,8 @@ class AuthPage(QWidget):
     def _set_connect_busy(self, busy):
         """Show connection progress without toggling Qt's disabled-button paint path."""
         self.connect_button.setProperty("busy", bool(busy))
-        self.connect_button.setText("در حال بررسی…" if busy else "اتصال")
+        # The adjacent status line already communicates progress. Keep the
+        # button label and geometry stable while only its busy state changes.
         self.connect_button.setToolTip(
             "در حال بررسی وضعیت سرور" if busy else "بررسی اتصال و وضعیت راه‌اندازی سرور"
         )
