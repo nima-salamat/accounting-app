@@ -1,11 +1,11 @@
 """Polished multi-step first-run wizard for provisioning the initial administrator."""
 from PySide6.QtCore import (
     QAbstractAnimation, QEasingCurve, Property, QPropertyAnimation,
-    QEvent, Qt, Signal, Slot, QSize,
+    QEvent, Qt, Signal, Slot, QSize, QPoint, QRect,
 )
-from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QFormLayout,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFormLayout,
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QProgressBar,
     QPushButton, QStackedWidget, QVBoxLayout, QWidget, QDialog, QScrollArea,
     QSizePolicy, QLayout,
@@ -89,6 +89,9 @@ class ProfileComboBox(QComboBox):
         super().__init__(parent)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._popup_open = False
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
         self._indicator = ProfileDropdownIndicator(self)
         self._sync_indicator_geometry()
         self._indicator.raise_()
@@ -122,6 +125,35 @@ class ProfileComboBox(QComboBox):
         y = max(0, (self.height() - indicator.height()) // 2)
         indicator.move(x, y)
         indicator.raise_()
+
+    @staticmethod
+    def _contains_global_point(widget, point: QPoint) -> bool:
+        if widget is None or not widget.isVisible():
+            return False
+        return QRect(widget.mapToGlobal(QPoint(0, 0)), widget.size()).contains(point)
+
+    def eventFilter(self, watched, event) -> bool:
+        if (
+            event.type() != QEvent.Type.MouseButtonPress
+            or not self._popup_open
+            or not self.isEnabled()
+        ):
+            return False
+
+        global_position = getattr(event, "globalPosition", None)
+        global_point = (
+            global_position().toPoint()
+            if callable(global_position)
+            else QCursor.pos()
+        )
+
+        # A click back on the combo field closes the native popup before Qt
+        # can interpret it as another open request. Item clicks in the popup
+        # are outside the combo's own rectangle and continue untouched.
+        if self._contains_global_point(self, global_point):
+            self.hidePopup()
+            return True
+        return False
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
