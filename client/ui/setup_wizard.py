@@ -2,15 +2,51 @@
 import uuid
 
 from PySide6.QtCore import Qt, Signal, Slot
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout,
+    QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout, QStyle,
+    QStyleOptionComboBox,
 )
 
 from client.ui.worker import ApiWorker
 from accounting_app.services.business_profiles import build_profile_rows, profile_options
+
+
+class ProfileComboBox(QComboBox):
+    """Small, theme-aware chevron instead of the platform-native combo arrow."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        arrow_rect = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox,
+            option,
+            QStyle.SubControl.SC_ComboBoxArrow,
+            self,
+        )
+        if not arrow_rect.isValid():
+            return
+
+        color_role = (
+            QPalette.ColorRole.ButtonText
+            if self.isEnabled() else QPalette.ColorRole.Mid
+        )
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        pen = QPen(self.palette().color(color_role), 1.8)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+
+        center = arrow_rect.center()
+        painter.drawLine(center.x() - 4, center.y() - 2,
+                         center.x(), center.y() + 2)
+        painter.drawLine(center.x(), center.y() + 2,
+                         center.x() + 4, center.y() - 2)
 
 
 class SetupWizard(QDialog):
@@ -239,7 +275,7 @@ class SetupWizard(QDialog):
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
         self.company_name_edit.returnPressed.connect(self.next)
-        self.business_profile_combo = QComboBox()
+        self.business_profile_combo = ProfileComboBox()
         self.business_profile_combo.setObjectName("WizardBusinessProfile")
         self.business_profile_combo.setMinimumHeight(38)
         self.business_profile_combo.setMinimumContentsLength(20)
@@ -252,6 +288,7 @@ class SetupWizard(QDialog):
         profile_view.setObjectName("WizardBusinessProfilePopup")
         profile_view.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         profile_view.setFrameShape(QFrame.Shape.NoFrame)
+        profile_view.setMinimumWidth(280)
         profile_view.setUniformItemSizes(True)
         profile_view.setSpacing(2)
         profile_view.setMouseTracking(True)
