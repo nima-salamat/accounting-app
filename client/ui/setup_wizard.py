@@ -147,9 +147,19 @@ class ProfileComboBox(QComboBox):
             else QCursor.pos()
         )
 
+        # Events delivered by the popup view (including its viewport and
+        # scrollbars) belong to the list, even if the popup overlaps the combo
+        # geometrically. Let native selection/scroll handling process them.
+        view = self.view()
+        if (
+            view is not None
+            and isinstance(watched, QWidget)
+            and (watched is view or view.isAncestorOf(watched))
+        ):
+            return False
+
         # A click back on the combo field closes the native popup before Qt
-        # can interpret it as another open request. Item clicks in the popup
-        # are outside the combo's own rectangle and continue untouched.
+        # can interpret it as another open request.
         if self._contains_global_point(self, global_point):
             self.hidePopup()
             return True
