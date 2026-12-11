@@ -6,7 +6,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout,
-    QLabel, QListView, QProgressBar, QPushButton, QStackedWidget,
+    QLabel, QLineEdit, QListView, QProgressBar, QPushButton, QStackedWidget,
     QVBoxLayout, QWidget, QDialog, QScrollArea, QSizePolicy, QLayout,
 )
 
