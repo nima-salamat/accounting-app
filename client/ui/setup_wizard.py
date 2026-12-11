@@ -30,16 +30,20 @@ class SetupWizard(QDialog):
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setObjectName("WizardRoot")
         root = QVBoxLayout(self)
-        root.setContentsMargins(24, 20, 24, 20)
-        root.setSpacing(12)
+        root.setContentsMargins(18, 14, 18, 14)
+        root.setSpacing(9)
 
+        # The header is intentionally one compact horizontal band. The old
+        # vertical brand stack consumed nearly 100 px before the form began.
         top = QHBoxLayout()
-        brand = QVBoxLayout()
+        top.setSpacing(12)
         logo = QLabel("A")
         logo.setObjectName("AuthBrandmark")
-        logo.setFixedSize(54, 54)
+        logo.setFixedSize(44, 44)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand.addWidget(logo, 0, Qt.AlignmentFlag.AlignRight)
+        top.addWidget(logo, 0, Qt.AlignmentFlag.AlignVCenter)
+        brand = QVBoxLayout()
+        brand.setSpacing(1)
         brand_title = QLabel("Accounting App")
         brand_title.setObjectName("Brand")
         brand_sub = QLabel("راه‌اندازی اولیه و امن")
@@ -56,6 +60,7 @@ class SetupWizard(QDialog):
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(15)
+        self.progress.setFixedHeight(6)
         self.progress.setTextVisible(False)
         root.addWidget(self.progress)
 
@@ -138,6 +143,12 @@ class SetupWizard(QDialog):
             else available.center()
         )
         self.move(center.x() - width // 2, center.y() - height // 2)
+        # Match the user's chosen application presentation mode. A maximized
+        # main window must not open a smaller fixed-size modal on top of it.
+        if parent is not None and parent.isFullScreen():
+            self.setWindowState(Qt.WindowState.WindowFullScreen)
+        elif parent is not None and parent.isMaximized():
+            self.setWindowState(Qt.WindowState.WindowMaximized)
 
     def _scroll_step(self, page):
         """Keep the step's full layout height and scroll when the dialog is short."""
@@ -182,13 +193,12 @@ class SetupWizard(QDialog):
         )
         cards = QHBoxLayout()
         for number, title, text in (
-            ("01", "ساخت مدیر", "اولین حساب، مدیر کل سیستم خواهد بود."),
-            ("02", "کنترل دسترسی", "فعال‌سازی نشست‌های کاربران از پنل مدیر."),
-            ("03", "آمادهٔ کار", "داده‌ها در سرور می‌مانند و کلاینت از API استفاده می‌کند."),
+            ("01", "ساخت مدیر", "حساب نخست با دسترسی مدیر ساخته می‌شود."),
+            ("02", "کنترل دسترسی", "نشست کاربران از پنل مدیر تأیید می‌شود."),
+            ("03", "داده‌های امن", "اطلاعات روی سرور می‌ماند؛ کلاینت از API استفاده می‌کند."),
         ):
             card = QFrame()
             card.setObjectName("Card")
-            card.setMinimumHeight(112)
             c = QVBoxLayout(card)
             c.setContentsMargins(14, 12, 14, 12)
             c.setSpacing(5)
@@ -218,16 +228,20 @@ class SetupWizard(QDialog):
         company_card = QFrame()
         company_card.setObjectName("Card")
         company_form = QFormLayout(company_card)
-        company_form.setContentsMargins(16, 14, 16, 14)
-        company_form.setVerticalSpacing(10)
-        company_form.setHorizontalSpacing(14)
+        company_form.setContentsMargins(14, 12, 14, 12)
+        company_form.setVerticalSpacing(8)
+        company_form.setHorizontalSpacing(12)
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+        company_form.setFormAlignment(Qt.AlignmentFlag.AlignTop)
+        company_form.setLabelAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
         self.company_name_edit.returnPressed.connect(self.next)
         self.business_profile_combo = QComboBox()
         self.business_profile_combo.setObjectName("WizardBusinessProfile")
-        self.business_profile_combo.setMinimumHeight(42)
+        self.business_profile_combo.setMinimumHeight(38)
         self.business_profile_combo.setMinimumContentsLength(20)
         self.business_profile_combo.setMaxVisibleItems(8)
         self.business_profile_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
