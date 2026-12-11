@@ -381,6 +381,9 @@ class SetupWizard(QDialog):
         company_form.setLabelAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
+        # Parent the form before inserting its row widgets so every generated
+        # label and editor inherits the card's RTL direction from creation.
+        company_card_layout.addLayout(company_form)
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
         self.company_name_edit.returnPressed.connect(self.next)
@@ -421,7 +424,7 @@ class SetupWizard(QDialog):
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         self.business_profile_combo.setView(profile_view)
-        profile_help_panel = QWidget()
+        profile_help_panel = QWidget(company_card)
         profile_help_panel.setObjectName("WizardProfileDescription")
         self.business_profile_help_panel = profile_help_panel
         profile_help_panel.setSizePolicy(
@@ -466,7 +469,6 @@ class SetupWizard(QDialog):
 
         company_form.addRow("نام کسب‌وکار", self.company_name_edit)
         company_form.addRow("بستهٔ آماده", self.business_profile_combo)
-        company_card_layout.addLayout(company_form)
         company_card_layout.addWidget(profile_help_panel)
 
         price_form = QFormLayout()
@@ -475,8 +477,8 @@ class SetupWizard(QDialog):
         price_form.setLabelAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
-        price_form.addRow("تنظیم قیمت", self.buy_price_required_check)
         company_card_layout.addLayout(price_form)
+        price_form.addRow("تنظیم قیمت", self.buy_price_required_check)
 
         self.business_profile_field_label = company_form.labelForField(
             self.business_profile_combo
