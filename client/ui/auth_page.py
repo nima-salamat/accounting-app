@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt, QTimer, QSettings, Signal, Slot, QSize
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QVBoxLayout, QWidget, QProgressBar, QScrollArea, QSizePolicy,
+    QLayout,
 )
 
 from client.api_client import AccountingApiClient
@@ -48,6 +49,12 @@ class AuthPage(QWidget):
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(0, 4, 0, 4)
         content_layout.setSpacing(10)
+        # Preserve the card's natural minimum height so a short viewport
+        # scrolls the complete form instead of squeezing labels and controls.
+        content_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        content.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
         header = QHBoxLayout()
         header.addStretch(1)
         self.theme_button = QPushButton("☾  تم تاریک")
