@@ -22,7 +22,7 @@ class SetupWizard(QDialog):
         self._workers = {}
         self._busy = False
         self.setWindowTitle("راه‌اندازی امن حسابداری")
-        self.setMinimumSize(760, 460)
+        self.setMinimumSize(760, 420)
         self.resize(920, 700)
         self.setSizeGripEnabled(True)
         self.setModal(True)
@@ -62,7 +62,9 @@ class SetupWizard(QDialog):
         self.step_header.setObjectName("WizardStepHeader")
         root.addWidget(self.step_header)
         self.pages = QStackedWidget()
-        self.pages.setMinimumSize(0, 0)
+        # Let the stacked page report its real content minimum to QScrollArea;
+        # forcing a zero minimum here would let the page shrink and clip its
+        # own layouts instead of producing a scrollbar.
         self.pages.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
