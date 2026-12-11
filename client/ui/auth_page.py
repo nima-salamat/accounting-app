@@ -10,7 +10,7 @@ except ImportError:
 from PySide6.QtCore import Qt, QTimer, QSettings, Signal, Slot, QSize
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QVBoxLayout, QWidget, QProgressBar, QScrollArea,
+    QPushButton, QVBoxLayout, QWidget, QProgressBar, QScrollArea, QSizePolicy,
 )
 
 from client.api_client import AccountingApiClient
@@ -31,6 +31,8 @@ class AuthPage(QWidget):
         self.api = None
         self.local_settings = QSettings("AccountingApp", "DesktopClient")
         self.setup_required = False
+        self._connection_state = "unknown"
+        self._connection_check_pending = False
         self._restore_attempted_for_url = None
         self.pending_ticket = None
         self._poll_running = False
@@ -57,8 +59,13 @@ class AuthPage(QWidget):
 
         self.card = QFrame()
         self.card.setObjectName("AuthCard")
-        self.card.setMinimumWidth(820)
-        self.card.setMaximumWidth(1020)
+        # Expand with the available desktop viewport instead of relying on a
+        # centered sizeHint, which kept the fields narrower than the window.
+        self.card.setMinimumWidth(0)
+        self.card.setMaximumWidth(1160)
+        self.card.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         card_layout = QHBoxLayout(self.card)
         card_layout.setContentsMargins(8, 8, 8, 8)
         card_layout.setSpacing(8)
@@ -266,7 +273,7 @@ class AuthPage(QWidget):
         self.message.setWordWrap(True)
         main_layout.addWidget(self.message)
         main_layout.addStretch(1)
-        content_layout.addWidget(self.card, 0, Qt.AlignmentFlag.AlignHCenter)
+        content_layout.addWidget(self.card)
         content_layout.addStretch(2)
         # Scroll instead of clipping login controls on short or high-DPI displays.
         scroll_area = QScrollArea(self)
@@ -279,7 +286,33 @@ class AuthPage(QWidget):
         self.poll_timer.setInterval(2500)
         self.poll_timer.timeout.connect(self.poll_activation)
         self.setStyleSheet(stylesheet(mode))
+        self._refresh_auth_controls()
         self.connect_server()
+
+    def _refresh_auth_controls(self):
+        """Apply one coherent UI state after every connection/session transition."""
+        connected = self._connection_state == "ready"
+        pending = self.pending_ticket is not None
+        show_login = connected and not self.setup_required and not pending
+        show_setup = connected and self.setup_required and not pending
+
+        self.login_form.setVisible(show_login)
+        self.remember_session_checkbox.setVisible(show_login)
+        self.login_button.setVisible(show_login)
+        self.setup_button.setVisible(show_setup)
+        self.pending_panel.setVisible(pending)
+
+    def _set_connect_busy(self, busy):
+        """Show connection progress without toggling Qt's disabled-button paint path."""
+        self.connect_button.setProperty("busy", bool(busy))
+        self.connect_button.setText("در حال بررسی…" if busy else "اتصال")
+        self.connect_button.setToolTip(
+            "در حال بررسی وضعیت سرور" if busy else "بررسی اتصال و وضعیت راه‌اندازی سرور"
+        )
+        style = self.connect_button.style()
+        style.unpolish(self.connect_button)
+        style.polish(self.connect_button)
+        self.connect_button.update()
 
     def _set_password_visibility(self, visible):
         """Toggle password display without modifying the credential value."""
@@ -332,34 +365,54 @@ class AuthPage(QWidget):
             worker.deleteLater()
 
     def connect_server(self):
+        # Ignore repeated clicks while one request is already in flight.
+        # Keep the button enabled so Qt does not switch to a different disabled
+        # native style for the duration of a routine network request.
+        if self._connection_check_pending:
+            return
+
+        self._connection_state = "checking"
+        self._refresh_auth_controls()
         self.stop_pending()
         self.message.clear()
         try:
             api = AccountingApiClient(self.server_url.text().strip())
         except ValueError as exc:
+            self._connection_state = "error"
+            self._set_connect_busy(False)
+            self._refresh_auth_controls()
+            self.server_status.setText("●  نشانی سرور معتبر نیست")
             self.message.setText(str(exc))
             return
+
         self.api = api
         self.local_settings.setValue("last_server_url", api.base_url)
         self.local_settings.sync()
         self._restore_attempted_for_url = None
         self.api_changed.emit(api)
+        self._connection_check_pending = True
+        self._set_connect_busy(True)
+        self.server_status.setProperty("connected", False)
+        self.server_status.style().unpolish(self.server_status)
+        self.server_status.style().polish(self.server_status)
         self.server_status.setText("●  در حال بررسی سرور...")
+
         def check():
             return api.setup_status()
+
         self._run(
             check,
             self._connection_ready,
             failure=self._connection_failed,
-            busy=self.connect_button,
         )
 
     @Slot(str, object)
     def _connection_ready(self, _ticket, payload):
+        self._connection_check_pending = False
+        self._set_connect_busy(False)
+        self._connection_state = "ready"
         self.setup_required = bool(payload.get("setup_required"))
-        self.setup_button.setVisible(self.setup_required)
-        self.login_form.setVisible(not self.setup_required)
-        self.login_button.setVisible(not self.setup_required)
+        self._refresh_auth_controls()
         self.auth_eyebrow.setText("شروع امن برنامه" if self.setup_required else "حساب کاربری شما")
         self.title.setText("راه‌اندازی اولیه" if self.setup_required else "ورود به حساب")
         self.subtitle.setText(
@@ -381,6 +434,13 @@ class AuthPage(QWidget):
 
     @Slot(str, object)
     def _connection_failed(self, _ticket, error):
+        self._connection_check_pending = False
+        self._set_connect_busy(False)
+        self._connection_state = "error"
+        self._refresh_auth_controls()
+        self.server_status.setProperty("connected", False)
+        self.server_status.style().unpolish(self.server_status)
+        self.server_status.style().polish(self.server_status)
         self.server_status.setText("●  سرور در دسترس نیست")
         self.message.setText(self._display_error(error))
 
@@ -525,11 +585,8 @@ class AuthPage(QWidget):
             return
         if payload.get("status") == "pending_activation" and payload.get("session_ticket"):
             self.pending_ticket = payload["session_ticket"]
-            self.pending_panel.show()
-            self.login_form.hide()
-            self.login_button.hide()
-            self.setup_button.hide()
             self.pending_detail.setText(payload.get("message") or "در انتظار فعال‌سازی توسط مدیر هستید.")
+            self._refresh_auth_controls()
             self.server_status.setText("●  درخواست ورود ثبت شد؛ منتظر تأیید")
             self.poll_timer.start()
             return
@@ -578,9 +635,9 @@ class AuthPage(QWidget):
         self.pending_ticket = None
         self._poll_running = False
         self.pending_panel.hide()
-        self.login_form.show()
-        if not self.setup_required:
-            self.login_button.show()
+        # Do not unconditionally show login fields here: the server may still
+        # be checking, or may have reported that first-run setup is required.
+        self._refresh_auth_controls()
         self.cancel_pending_button.setText("لغو انتظار")
         self.pending_progress.setRange(0, 0)
         self.cancel_pending_button.setEnabled(True)
@@ -600,6 +657,7 @@ class AuthPage(QWidget):
     @Slot(object)
     def _setup_complete(self, user):
         self.setup_required = False
-        self.setup_button.hide()
+        self._connection_state = "ready"
+        self._refresh_auth_controls()
         self._persist_session()
         self.authenticated.emit(user)
