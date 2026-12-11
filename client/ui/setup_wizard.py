@@ -366,6 +366,8 @@ class SetupWizard(QDialog):
         # wizard itself. Do not mix per-child direction overrides into it.
         company_card.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         company_card_layout = QVBoxLayout(company_card)
+        self.company_card = company_card
+        self.company_card_layout = company_card_layout
         company_card_layout.setContentsMargins(14, 12, 14, 12)
         company_card_layout.setSpacing(8)
 
