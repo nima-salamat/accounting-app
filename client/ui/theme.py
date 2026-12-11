@@ -356,6 +356,12 @@ def stylesheet(mode="light", design=None):
         border-color: {primary};
         background: {surface_alt};
     }}
+    QComboBox#WizardBusinessProfile QLineEdit {{
+        background: transparent; color: {text};
+        border: none; padding: 0px; min-height: 0px;
+        selection-background-color: {selection};
+        selection-color: {selection_text};
+    }}
     QComboBox#WizardBusinessProfile:focus {{
         border: 1.5px solid {primary};
         background: {surface};
