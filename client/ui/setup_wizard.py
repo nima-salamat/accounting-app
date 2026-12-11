@@ -93,12 +93,12 @@ class SetupWizard(QDialog):
         self.back_button.clicked.connect(self.back)
         self.next_button = QPushButton("مرحله بعد  ←")
         self.next_button.setObjectName("PrimaryButton")
-        self.next_button.setAutoDefault(True)
-        self.next_button.setDefault(True)
+        self.next_button.setAutoDefault(False)
+        self.next_button.setDefault(False)
         self.next_button.clicked.connect(self.next)
         self.finish_button = QPushButton("ساخت مدیر و پایان")
         self.finish_button.setObjectName("PrimaryButton")
-        self.finish_button.setAutoDefault(True)
+        self.finish_button.setAutoDefault(False)
         self.finish_button.setDefault(False)
         for button in (self.cancel_button, self.back_button, self.next_button, self.finish_button):
             button.setMinimumHeight(42)
@@ -194,6 +194,7 @@ class SetupWizard(QDialog):
         company_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.company_name_edit = QLineEdit("کسب‌وکار من")
         self.company_name_edit.setPlaceholderText("نام فروشگاه، شرکت یا دفتر")
+        self.company_name_edit.returnPressed.connect(self.next)
         self.business_profile_combo = QComboBox()
         self.business_profile_help = QLabel()
         self.business_profile_help.setObjectName("PageSubtitle")
@@ -238,9 +239,17 @@ class SetupWizard(QDialog):
         self.confirmation = QLineEdit()
         self.confirmation.setEchoMode(QLineEdit.EchoMode.Password)
         self.confirmation.setPlaceholderText("رمز را دوباره وارد کنید")
+        self.username.returnPressed.connect(
+            lambda: self.password.setFocus(Qt.FocusReason.TabFocusReason)
+        )
+        self.password.returnPressed.connect(
+            lambda: self.confirmation.setFocus(Qt.FocusReason.TabFocusReason)
+        )
+        self.confirmation.returnPressed.connect(self.next)
         self.setup_token = QLineEdit()
         self.setup_token.setEchoMode(QLineEdit.EchoMode.Password)
         self.setup_token.setPlaceholderText("اگر سرور راه دور است، توکن نصب را وارد کنید")
+        self.setup_token.returnPressed.connect(self.next)
         self.reveal = QCheckBox("نمایش رمزها")
         self.reveal.toggled.connect(self._toggle_passwords)
         form_layout.addRow("نام کاربری", self.username)
@@ -298,12 +307,12 @@ class SetupWizard(QDialog):
         self.next_button.setVisible(index < 2)
         self.finish_button.setVisible(index == 2)
 
-        # Only the forward action is the dialog default. Cancel/back must
-        # never consume Enter, regardless of which field currently has focus.
-        self.next_button.setDefault(index < 2)
-        self.finish_button.setDefault(index == 2)
-        self.cancel_button.setDefault(False)
-        self.back_button.setDefault(False)
+        # No footer action is a Qt dialog default. Enter is routed explicitly
+        # from the relevant input fields, so Cancel can never close the wizard
+        # as an accidental default action.
+        for button in (self.cancel_button, self.back_button, self.next_button, self.finish_button):
+            button.setDefault(False)
+            button.setAutoDefault(False)
         self.page_scroll.verticalScrollBar().setValue(0)
         self.page_scroll.horizontalScrollBar().setValue(0)
         self.message.clear()
