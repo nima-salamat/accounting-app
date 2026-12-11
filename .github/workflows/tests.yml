@@ -42,7 +42,7 @@ jobs:
           from unittest.mock import patch
           from PySide6.QtCore import Qt
           from PySide6.QtTest import QTest
-          from PySide6.QtWidgets import QApplication, QScrollArea
+          from PySide6.QtWidgets import QApplication, QMainWindow, QScrollArea
           from client.api_client import AccountingApiClient
           from client.kiosk import KioskWindow
           from client.ui.auth_page import AuthPage
@@ -72,6 +72,8 @@ jobs:
           wizard.resize(920, 460)
           wizard.show()
           app.processEvents()
+          wizard.page_scroll.ensureWidgetVisible(wizard.business_profile_combo)
+          app.processEvents()
           wizard.business_profile_combo.resize(360, 40)
           assert not wizard.business_profile_combo.grab().isNull()
           wizard.business_profile_combo.showPopup()
@@ -89,6 +91,14 @@ jobs:
           assert wizard.pages.currentIndex() == 2
           assert not wizard.cancel_button.isDefault()
           wizard._set_step(0)
+
+          host = QMainWindow()
+          host.showFullScreen()
+          app.processEvents()
+          fullscreen_wizard = SetupWizard(api, host, mode="dark")
+          assert fullscreen_wizard.isFullScreen()
+          fullscreen_wizard.close()
+          host.close()
 
           # The auth page uses an explicit state model; avoid a live API request
           # while checking its first-run/login visibility and responsive geometry.
