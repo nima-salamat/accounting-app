@@ -40,7 +40,7 @@ jobs:
           python - <<'PY'
           from types import SimpleNamespace
           from unittest.mock import patch
-          from PySide6.QtCore import Qt
+          from PySide6.QtCore import Qt, QPoint
           from PySide6.QtTest import QTest
           from PySide6.QtWidgets import QApplication, QMainWindow, QScrollArea
           from client.api_client import AccountingApiClient
@@ -76,11 +76,13 @@ jobs:
           assert wizard.business_profile_help.text() == selected_profile["description"]
           assert wizard.business_profile_help.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_title.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_help_panel.layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_help.alignment() & Qt.AlignmentFlag.AlignRight
-          assert wizard.business_profile_combo.lineEdit().isReadOnly()
-          assert wizard.business_profile_combo.lineEdit().alignment() & Qt.AlignmentFlag.AlignRight
+          assert wizard.business_profile_title.alignment() & Qt.AlignmentFlag.AlignRight
+          assert wizard.business_profile_combo.isEditable() is False
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
           assert wizard.business_profile_combo.layoutDirection() == Qt.LayoutDirection.RightToLeft
+          assert wizard.business_profile_combo.view().layoutDirection() == Qt.LayoutDirection.RightToLeft
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
           assert type(wizard.business_profile_combo.view().itemDelegate()).__name__ == "ProfileItemDelegate"
           assert wizard.business_profile_combo.view().minimumWidth() >= 320
@@ -105,10 +107,37 @@ jobs:
           app.processEvents()
           wizard.business_profile_combo.resize(360, 40)
           assert not wizard.business_profile_combo.grab().isNull()
-          wizard.business_profile_combo.showPopup()
+          combo_center = QPoint(
+              wizard.business_profile_combo.width() // 2,
+              wizard.business_profile_combo.height() // 2,
+          )
+          # Clicking the selected text (not the arrow) must open and close.
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
-          wizard.business_profile_combo.hidePopup()
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
+          app.processEvents()
+          assert not wizard.business_profile_combo.view().isVisible()
+          # The arrow end must keep the same toggle behavior.
+          arrow_area = QPoint(8, wizard.business_profile_combo.height() // 2)
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=arrow_area,
+          )
+          app.processEvents()
+          assert wizard.business_profile_combo.view().isVisible()
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=arrow_area,
+          )
+          app.processEvents()
+          assert not wizard.business_profile_combo.view().isVisible()
           assert wizard.page_scroll.verticalScrollBar().maximum() > 0
           wizard.company_name_edit.setFocus()
           QTest.keyClick(wizard.company_name_edit, Qt.Key.Key_Return)
