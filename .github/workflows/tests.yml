@@ -130,7 +130,11 @@ jobs:
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
           assert wizard.business_profile_combo.popup_open
-          wizard.business_profile_combo.hidePopup()
+          # A second click over the selected text closes the native popup.
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=combo_center,
+          )
           app.processEvents()
           assert not wizard.business_profile_combo.view().isVisible()
           assert not wizard.business_profile_combo.popup_open
@@ -141,9 +145,14 @@ jobs:
           )
           app.processEvents()
           assert wizard.business_profile_combo.view().isVisible()
-          wizard.business_profile_combo.hidePopup()
+          # The same native toggle works from the chevron area as well.
+          QTest.mouseClick(
+              wizard.business_profile_combo, Qt.MouseButton.LeftButton,
+              pos=arrow_area,
+          )
           app.processEvents()
           assert not wizard.business_profile_combo.view().isVisible()
+          assert not wizard.business_profile_combo.popup_open
           assert wizard.page_scroll.verticalScrollBar().maximum() > 0
           wizard.company_name_edit.setFocus()
           QTest.keyClick(wizard.company_name_edit, Qt.Key.Key_Return)
