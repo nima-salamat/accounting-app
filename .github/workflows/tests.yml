@@ -40,6 +40,8 @@ jobs:
           python - <<'PY'
           from types import SimpleNamespace
           from unittest.mock import patch
+          from PySide6.QtCore import Qt
+          from PySide6.QtTest import QTest
           from PySide6.QtWidgets import QApplication
           from client.api_client import AccountingApiClient
           from client.kiosk import KioskWindow
@@ -60,7 +62,16 @@ jobs:
           assert wizard.page_scroll.widget() is wizard.pages
           assert wizard.cancel_button.autoDefault() is False
           assert wizard.next_button.isDefault()
-          wizard._set_step(2)
+          wizard.show()
+          app.processEvents()
+          wizard.company_name_edit.setFocus()
+          QTest.keyClick(wizard.company_name_edit, Qt.Key.Key_Return)
+          assert wizard.pages.currentIndex() == 1
+          wizard.username.setText("smoke_admin")
+          wizard.password.setText("longpass1234")
+          wizard.confirmation.setText("longpass1234")
+          QTest.keyClick(wizard.confirmation, Qt.Key.Key_Return)
+          assert wizard.pages.currentIndex() == 2
           assert wizard.finish_button.isDefault()
           assert wizard.cancel_button.isDefault() is False
           wizard._set_step(0)
