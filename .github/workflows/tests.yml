@@ -59,6 +59,14 @@ jobs:
           dialog.inputs["name"].setText("Smoke test")
           assert dialog.values() == {"name": "Smoke test"}
           assert wizard.pages.count() == 3
+          assert len(wizard.feature_cards) == 3
+          assert all(card.minimumHeight() == 116 for card in wizard.feature_cards)
+          from accounting_app.services.business_profiles import profile_options
+          selected_profile = next(
+              p for p in profile_options()
+              if p["key"] == wizard.business_profile_combo.currentData()
+          )
+          assert wizard.business_profile_help.text() == selected_profile["description"]
           assert wizard.business_profile_combo.objectName() == "WizardBusinessProfile"
           assert wizard.business_profile_combo.view().objectName() == "WizardBusinessProfilePopup"
           assert wizard.width() <= wizard.screen().availableGeometry().width()
@@ -72,6 +80,8 @@ jobs:
           wizard.resize(920, 460)
           wizard.show()
           app.processEvents()
+          assert all(card.height() < 200 for card in wizard.feature_cards)
+          assert wizard.business_profile_help.width() > wizard.business_profile_combo.width()
           wizard.page_scroll.ensureWidgetVisible(wizard.business_profile_combo)
           app.processEvents()
           wizard.business_profile_combo.resize(360, 40)
